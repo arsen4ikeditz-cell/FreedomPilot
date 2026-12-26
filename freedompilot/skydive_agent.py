@@ -100,6 +100,38 @@ def _fast_open_app_target(goal: str) -> Optional[str]:
     return None
 
 
+# Запросы на создание кода/скрипта должны завершаться реальным файлом, а не открытым окном.
+_CODE_TASK_RE = re.compile(
+    r"(?:(?:напиши|написать|создай|создать|сделай|сделать|сгенерируй|сгенерировать|"
+    r"реализуй|реализовать|write|create|generate|implement).{0,90}?"
+    r"(?:программ|скрипт|код|python|питон|script|program|code|app))"
+    r"|(?:(?:программ|скрипт|код)[а-я]*\s+на\s+(?:python|питоне|питон))",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _task_requires_file_write(goal: str) -> bool:
+    """Просит ли пользователь написать/создать программу или скрипт (нужен write_file)."""
+    return bool(_CODE_TASK_RE.search(goal or ""))
+
+
+_PURE_OPEN_URL_RE = re.compile(
+    r"^(?:фридомпилот[\s,]+)?(?:открой|открыть|перейди|перейти|зайди|зайти|open|visit)\s+"
+    r"(?:по\s+)?(?:ссылке\s+|сайту\s+)?(?:сайт\s+|ссылку\s+|страницу\s+)?"
+    r"(?:https?://|www\.|[a-z0-9-]+\.[a-z]{2,})\S*$",
+    re.IGNORECASE,
+)
+
+
+def _is_pure_open_url_goal(goal: str) -> bool:
+    """Просьба — только открыть сайт/ссылку, без дополнительных действий."""
+    s = re.sub(r"[«»\"'`]", "", (goal or "").strip().lower())
+    s = re.sub(r"\b(пожалуйста|плиз|мне|давай|ну)\b", " ", s)
+    s = re.sub(r"[.,!?…;:]+$", "", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return bool(_PURE_OPEN_URL_RE.match(s))
+
+
 def _build_tool_help() -> str:
     """Compact list of the vision tools shown to the model in the system prompt."""
     lines: list[str] = []
@@ -234,6 +266,11 @@ SYSTEM_RULES = (
     "6. Для запуска программ используй open_app (calc.exe, notepad.exe, msedge.exe, explorer.exe, ...), "
     "для сайтов — open_url, для системных задач — run_command. Это один шаг и самый быстрый способ — "
     "не ищи программу кликами в меню «Пуск», если её можно открыть через open_app.\n"
+    "6а. Если пользователь просит написать/создать программу, скрипт или файл кода — НЕ открывай Проводник, "
+    "Блокнот или другие окна для «создания» файла. Верни один шаг write_file с путём вида "
+    "~\\Desktop\\имя.py и полным рабочим кодом в content. После успешной записи выполни файл через "
+    "run_command (например python \"C:\\Users\\...\\Desktop\\имя.py\") и только после проверки результата "
+    "возвращай done: true.\n"
     "7. НЕ повторяй одно и то же действие. Если такое же действие уже было в истории шагов и экран не изменился — "
     "не делай его снова, а смени способ (горячие клавиши, open_app, Win+S, Enter, контекстное меню и т.п.). "
     "Если цель уже достигнута (нужное окно уже открыто, программа запущена, файл создан, текст введён) — "
@@ -276,6 +313,9 @@ PLAN_RULES = (
     "файл или папка — open_app с точным путём (имя без многоточия «...»: путь с «...» не существует; "
     "если подпись на экране обрезана, надёжнее двойной клик по ярлыку). "
     "Не нажимай Win и не ищи в меню «Пуск» кликами — это лишние шаги и медленнее.\n"
+    "2б. Если просят написать/создать программу, скрипт или код — НЕ открывай Проводник/Блокнот. "
+    "План: write_file (путь ~\\Desktop\\имя.py, полный рабочий код) → run_command (python \"путь\") → done. "
+    "Первое действие — write_file.\n"
     "3. Опирайся только на то, что реально видно на скриншоте; не выдумывай кнопки и окна.\n"
     "4. Пиши по-русски, кратко и по делу. Ответ — ТОЛЬКО валидный JSON-объект без markdown и пояснений вокруг.\n"
     "5. Если needs_action: true — поле \"first_action\" ОБЯЗАТЕЛЬНО: добавь в ответ первое действие плана "
@@ -1163,6 +1203,8 @@ class SkydiveAgent:
         failed_sigs: dict[str, int] = {}         # подпись → шаг, где действие не изменило экран
         sig_counts: dict[str, int] = {}          # подпись → сколько раз выполнялось
         repeat_blocks = 0                        # сколько раз подряд модель повторила бесполезное действие
+        requires_write = _task_requires_file_write(goal)  # просьба создать программу/скрипт
+        wrote_file = False                       # был ли успешный write_file в этой задаче
 
         try:
             # Быстрый путь: простая команда «открой <известное приложение>» выполняется сразу,
@@ -1245,6 +1287,7 @@ class SkydiveAgent:
                 observation = ""
                 shot: Screenshot | None = None
                 meta: dict[str, Any] = {}
+                rejected_done = False
 
                 # ---- phase 1: observe + think (repeat if the frame became stale) ----
                 while True:
@@ -1326,6 +1369,21 @@ class SkydiveAgent:
 
                     # 3) done? (or a JSON step without any action)
                     if obj.get("done") is True or tool is None:
+                        if requires_write and not wrote_file:
+                            err = (
+                                "Ещё рано завершать задачу: файл с программой/скриптом НЕ создан. "
+                                "Не открывай Проводник или Блокнот. Верни следующий шаг в JSON: "
+                                "{\"action\": \"write_file\", \"args\": {\"path\": \"~\\\\Desktop\\\\имя.py\", "
+                                "\"content\": \"...полный рабочий код...\"}}."
+                            )
+                            history.append({
+                                "step": step, "observation": observation,
+                                "action": "done (отклонено)", "result": err,
+                            })
+                            self.steps_log.append(f"Шаг {step}: done отклонено — файл ещё не создан")
+                            self.emit("step_result", {"step": step, "result": _short(err, 240), "ok": False})
+                            rejected_done = True
+                            break
                         message = str(
                             obj.get("message") or obj.get("answer") or obj.get("summary") or ""
                         ).strip()
@@ -1356,6 +1414,8 @@ class SkydiveAgent:
                     break
 
                 assert shot is not None
+                if rejected_done:
+                    continue
 
                 # 3b) учёт прошлого действия: изменило ли оно экран (по потоку реального времени)
                 if last_pending_sig:
@@ -1370,6 +1430,23 @@ class SkydiveAgent:
                             f"подряд без изменений: {nochange_streak}/{STALL_LIMIT}."
                         )
                     last_pending_sig = ""
+
+                # 3в) просьба написать программу: не открывать Проводник/Блокнот вместо создания файла
+                if requires_write and tool == "open_app":
+                    tgt = str(raw_args.get("target") or raw_args.get("name") or "").strip().lower()
+                    mentions_them = re.search(r"проводник|explorer|блокнот|notepad", goal, flags=re.IGNORECASE)
+                    if (not mentions_them) and any(x in tgt for x in ("explorer", "notepad", "проводник", "блокнот")):
+                        err = (
+                            "Не открывай Проводник/Блокнот для создания программы. "
+                            "Используй write_file с путём ~\\Desktop\\имя.py и полным кодом, затем run_command для запуска."
+                        )
+                        history.append({
+                            "step": step, "observation": observation,
+                            "action": f"open_app({tgt})", "result": err,
+                        })
+                        self.steps_log.append(f"Шаг {step}: open_app({tgt}) отклонено — нужен write_file")
+                        self.emit("step_result", {"step": step, "result": err, "ok": False})
+                        continue
 
                 # 4) unknown tool → feed the error back to the model and retry
                 if tool not in VISION_TOOL_NAMES and tool not in {"screenshot", "screen_size", "mouse_position"}:
@@ -1510,6 +1587,8 @@ class SkydiveAgent:
                 except Exception as e:  # execute_tool already catches, but be safe
                     result = f"Ошибка выполнения действия {tool}: {e}"
                 result_short = _short(result, 320)
+                if tool == "write_file" and str(result).strip().lower().startswith("ok"):
+                    wrote_file = True
 
                 # seq of the latest frame when the action finished — the next observation must use
                 # a frame newer than this (real-time reaction to our own action).
@@ -1530,12 +1609,14 @@ class SkydiveAgent:
                 if self.should_stop():
                     raise TaskCancelled()
 
-                # 8a) быстрый финиш: запуск программы/сайта уже выполнен — результат проверяем локально
-                # (появилось ли новое окно) и НЕ тратим ещё один вызов vision-модели на подтверждение.
+                # 8a) быстрый финиш ТОЛЬКО для простой просьбы «открой приложение/сайт».
+                # Для составных задач (например «напиши программу») открытие окна — не результат.
                 if tool in {"open_app", "open_url"} and str(result).strip().lower().startswith("ok"):
-                    new_title = self._wait_new_window(pre_windows, timeout=1.6)
-                    if new_title:
-                        return self._finish(f"Готово: открыто окно «{new_title}».", step, max_steps)
+                    pure_open = bool(fast_target) if tool == "open_app" else _is_pure_open_url_goal(goal)
+                    if pure_open:
+                        new_title = self._wait_new_window(pre_windows, timeout=1.6)
+                        if new_title:
+                            return self._finish(f"Готово: открыто окно «{new_title}».", step, max_steps)
 
                 # 9) let the screen settle after the action and wait for a fresh post-action frame
                 if settle > 0:
