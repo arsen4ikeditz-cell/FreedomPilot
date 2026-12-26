@@ -1,0 +1,14 @@
+# Виртуальное окружение и кэши Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Личные данные и секреты (API-ключи, память ассистента)
+gigapilot_settings.json
+gigapilot_memory.json
+.gigacode/
+
+# Локальные тестовые файлы и логи
+test_edge.mp3
+*.log
