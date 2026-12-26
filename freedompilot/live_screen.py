@@ -22,7 +22,7 @@ def _fingerprint(img: Image.Image) -> np.ndarray:
 class LiveScreen:
     """Continuously captures the primary screen in a background thread.
 
-    The rest of FreedomPillot (agent, preview window) can ask for the freshest frame
+    The rest of FreedomPilot (agent, preview window) can ask for the freshest frame
     at any moment instead of waiting for a screenshot per request.  Every frame
     is also compared with the previous one (tiny grayscale thumbnail) so the
     agent can tell whether the screen changed while the vision model was
@@ -66,7 +66,7 @@ class LiveScreen:
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop.clear()
-        self._thread = threading.Thread(target=self._run, name="freedompillot-live-screen", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="freedompilot-live-screen", daemon=True)
         self._thread.start()
 
     def stop(self) -> None:

@@ -3,10 +3,10 @@ setlocal EnableExtensions
 chcp 65001 >nul
 set "PYTHONUTF8=1"
 cd /d "%~dp0"
-title FreedomPillot
+title FreedomPilot
 
 echo ==========================================
-echo   FreedomPillot - one-click setup and launch
+echo   FreedomPilot - one-click setup and launch
 echo ==========================================
 echo.
 
@@ -75,23 +75,23 @@ if /i "%~1"=="--help" goto launch
 if /i "%~1"=="-h" goto launch
 echo [3/4] Brain status:
 "%VPY%" main.py --brain-status
-if errorlevel 1 echo [3/4] Brain is not configured yet - FreedomPillot will offer the cloud setup wizard.
+if errorlevel 1 echo [3/4] Brain is not configured yet - FreedomPilot will offer the cloud setup wizard.
 echo.
 
 :launch
 rem ---------- 4) launch ----------
-echo [4/4] Starting FreedomPillot...
+echo [4/4] Starting FreedomPilot...
 echo.
 "%VPY%" main.py %*
 set "RC=%ERRORLEVEL%"
 if not "%RC%"=="0" goto app_failed
 echo.
-echo FreedomPillot closed.
+echo FreedomPilot closed.
 endlocal & exit /b 0
 
 :app_failed
 echo.
-echo [Error] FreedomPillot exited with code %RC%.
+echo [Error] FreedomPilot exited with code %RC%.
 echo   1. Cloud brain (default): check the API key - run: run.bat --setup-brain
 echo      Or in chat: /brain status, /brain key KEY, /brain provider openai^|openrouter^|gemini^|groq^|gigachat
 echo   2. Local fallback (Ollama): run.bat --brain-provider ollama

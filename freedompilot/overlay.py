@@ -86,7 +86,7 @@ class _RectButton:
 
 class AnnotationOverlay:
     """Click-through transparent window on top of everything that draws target rings,
-    drag arrows and labels, similar to the FreedomPillot overlay."""
+    drag arrows and labels, similar to the FreedomPilot overlay."""
 
     def __init__(self, root: tk.Tk, screen_w: int, screen_h: int) -> None:
         self.root = root
@@ -348,7 +348,7 @@ class AgentCursorOverlay:
     """Отдельный курсор агента поверх всех окон.
 
     Голубая стрелка с белой точкой на острие. Это НЕ системный курсор: мышь
-    пользователя не двигается. Положение берётся из freedompillot.agent_cursor (туда
+    пользователя не двигается. Положение берётся из freedompilot.agent_cursor (туда
     пишут инструменты мыши), этот оверлей рисует стрелку на экране, а
     live_screen/ capture_screen впечатывают её в кадры, которые видит модель.
     Окно прозрачно для кликов и исключено из захвата экрана.

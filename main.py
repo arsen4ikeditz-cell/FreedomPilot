@@ -5,8 +5,8 @@ import os
 import sys
 import threading
 
-from freedompillot.agent import Agent
-from freedompillot.config import (
+from freedompilot.agent import Agent
+from freedompilot.config import (
     CLOUD_PRESETS,
     CONFIG,
     apply_cloud_config,
@@ -17,7 +17,7 @@ from freedompillot.config import (
     normalize_vision_provider,
     save_settings,
 )
-from freedompillot.llm import (
+from freedompilot.llm import (
     LLMError,
     active_brain_model,
     active_brain_provider,
@@ -32,7 +32,7 @@ from freedompillot.llm import (
     list_brain_models,
     resolve_vision_model,
 )
-from freedompillot.tts import TTS
+from freedompilot.tts import TTS
 
 
 _WIZARD_PROVIDERS = ("openai", "openrouter", "gemini", "groq", "gigachat", "custom", "aistudio")
@@ -40,7 +40,7 @@ _WIZARD_PROVIDERS = ("openai", "openrouter", "gemini", "groq", "gigachat", "cust
 
 def _can_prompt() -> bool:
     try:
-        return bool(sys.stdin and sys.stdin.isatty()) and os.environ.get("FREEDOMPILLOT_NO_WIZARD", "0") != "1"
+        return bool(sys.stdin and sys.stdin.isatty()) and os.environ.get("FREEDOMPILOT_NO_WIZARD", "0") != "1"
     except Exception:
         return False
 
@@ -72,11 +72,11 @@ def run_brain_wizard(force: bool = False) -> bool:
 
     print()
     print("=" * 66)
-    print("  Настройка ОБЛАЧНОГО МОЗГА FreedomPillot (OpenAI-совместимый API)")
+    print("  Настройка ОБЛАЧНОГО МОЗГА FreedomPilot (OpenAI-совместимый API)")
     print("=" * 66)
     if has_cloud_key():
         print(f"  Сейчас: {brain_status_line()}")
-    print("  Ключ вводится скрыто и сохраняется только в freedompillot_settings.json.")
+    print("  Ключ вводится скрыто и сохраняется только в freedompilot_settings.json.")
     print()
     for i, key in enumerate(_WIZARD_PROVIDERS, 1):
         p = CLOUD_PRESETS[key]
@@ -266,13 +266,13 @@ def handle_command(user: str, agent: Agent) -> tuple[bool, str | None]:
         save_settings({"model": CONFIG.model})
         return True, f"[ok] Локальная модель переключена на: {CONFIG.model} (сохранено)"
     if low == "/memory":
-        from freedompillot.memory import get_facts
+        from freedompilot.memory import get_facts
         facts = get_facts()
         if not facts:
             return True, "[memory] Память пуста."
         return True, "[memory] Сохранённые факты:\n" + "\n".join(f"- {f}" for f in facts)
     if low == "/memory clear":
-        from freedompillot.memory import clear_memory
+        from freedompilot.memory import clear_memory
         clear_memory()
         return True, "[memory] Память очищена."
     if low == "/safety":
@@ -286,7 +286,7 @@ def handle_command(user: str, agent: Agent) -> tuple[bool, str | None]:
         return True, f"[ok] Режим безопасности: {mode} (сохранено)"
     if low == "/mode":
         return True, (f"[mode] Текущий режим: {CONFIG.mode} (доступно: skydive, voice, ptt, text). "
-                      "Оверлей FreedomPillot запускается по умолчанию: python main.py --skydive")
+                      "Оверлей FreedomPilot запускается по умолчанию: python main.py --skydive")
     if low.startswith("/mode "):
         mode = low.split(None, 1)[1].strip()
         if mode in {"voice-loop", "voice"}:
@@ -405,8 +405,8 @@ BANNER = r"""
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="FreedomPillot - голосовой ИИ-агент с ОБЛАЧНЫМ мозгом (FreedomPillot-оверлей по умолчанию)")
-    p.add_argument("--skydive", action="store_true", help="FreedomPillot-оверлей: агент видит экран, кликает и печатает (режим по умолчанию)")
+    p = argparse.ArgumentParser(description="FreedomPilot - голосовой ИИ-агент с ОБЛАЧНЫМ мозгом (FreedomPilot-оверлей по умолчанию)")
+    p.add_argument("--skydive", action="store_true", help="FreedomPilot-оверлей: агент видит экран, кликает и печатает (режим по умолчанию)")
     p.add_argument("--legacy", action="store_true", help="Классический консольный режим из настроек (без оверлея)")
     p.add_argument("--brain-provider", type=str, default=None, choices=["openai", "ollama"],
                    help="Мозг: openai (облако, по умолчанию) или ollama (локально)")
@@ -414,7 +414,7 @@ def parse_args() -> argparse.Namespace:
                    help="Облачный провайдер: openai, openrouter, gemini, groq, gigachat, aistudio, custom")
     p.add_argument("--setup-brain", action="store_true", help="Мастер настройки облачного мозга (провайдер + API-ключ) и выход")
     p.add_argument("--brain-status", action="store_true", help="Показать состояние мозга (без секретов) и выйти")
-    p.add_argument("--vision-model", type=str, default=None, help="Vision-модель для FreedomPillot (gpt-4.1-mini, google/gemini-2.5-flash, qwen3-vl:8b и т.п.)")
+    p.add_argument("--vision-model", type=str, default=None, help="Vision-модель для FreedomPilot (gpt-4.1-mini, google/gemini-2.5-flash, qwen3-vl:8b и т.п.)")
     p.add_argument("--vision-provider", type=str, default=None, choices=["ollama", "openai", "auto"], help="Провайдер зрения: openai (облако), ollama (локально) или auto")
     p.add_argument("--text", action="store_true", help="Legacy: текстовый режим (без микрофона)")
     p.add_argument("--voice-loop", action="store_true", help="Legacy: постоянное прослушивание с wake-word")
@@ -493,7 +493,7 @@ def apply_vision_overrides(args: argparse.Namespace) -> tuple[str | None, str | 
 
 
 def run_skydive_mode(args: argparse.Namespace) -> int:
-    """Launch the FreedomPillot overlay GUI (default mode)."""
+    """Launch the FreedomPilot overlay GUI (default mode)."""
     ui_model, ui_provider = apply_vision_overrides(args)
 
     need_key = (CONFIG.vision_provider == "openai") and not has_cloud_key()
@@ -507,13 +507,13 @@ def run_skydive_mode(args: argparse.Namespace) -> int:
             ui_model, ui_provider = apply_vision_overrides(args)
 
     print(BANNER)
-    print("Режим: FreedomPillot — оверлей поверх экрана (агент видит экран и управляет ПК).")
+    print("Режим: FreedomPilot — оверлей поверх экрана (агент видит экран и управляет ПК).")
     if CONFIG.vision_provider == "openai":
         print(f"Мозг/зрение: {effective_cloud_vision_model()} · облако ({cloud_preset()['title']})")
         print(f"API: {CONFIG.openai_base_url} · ключ: {'задан' if has_cloud_key() else 'НЕ ЗАДАН'}")
         if not has_cloud_key():
-            print("[FreedomPillot] " + cloud_setup_hint())
-            print("[FreedomPillot] Можно ввести прямо в оверлее: /brain key <КЛЮЧ> (или /brain provider ...).")
+            print("[FreedomPilot] " + cloud_setup_hint())
+            print("[FreedomPilot] Можно ввести прямо в оверлее: /brain key <КЛЮЧ> (или /brain provider ...).")
     elif CONFIG.vision_provider == "auto":
         res = None
         try:
@@ -528,20 +528,20 @@ def run_skydive_mode(args: argparse.Namespace) -> int:
     else:
         vm = CONFIG.vision_model or "qwen3-vl:8b"
         print(f"Мозг/зрение: {vm} · локально (Ollama {CONFIG.ollama_url})")
-        print(f"[FreedomPillot] Если модели нет: ollama pull {vm}")
+        print(f"[FreedomPilot] Если модели нет: ollama pull {vm}")
     print()
 
     try:
-        from freedompillot.skydive_ui import run_skydive
+        from freedompilot.skydive_ui import run_skydive
     except Exception as e:
-        print(f"[FreedomPillot] Не удалось запустить GUI-оверлей: {e}")
-        print("[FreedomPillot] Нужен tkinter (входит в стандартный Python для Windows).")
+        print(f"[FreedomPilot] Не удалось запустить GUI-оверлей: {e}")
+        print("[FreedomPilot] Нужен tkinter (входит в стандартный Python для Windows).")
         return 1
 
     try:
         return run_skydive(model=ui_model, provider=ui_provider)
     except KeyboardInterrupt:
-        print("\n[FreedomPillot] Выход.")
+        print("\n[FreedomPilot] Выход.")
         return 0
 
 
@@ -583,7 +583,7 @@ def main() -> int:
     if args.mic_test:
         return mic_test()
 
-    # FreedomPillot GUI is the default; legacy console modes only via explicit flags or --legacy.
+    # FreedomPilot GUI is the default; legacy console modes only via explicit flags or --legacy.
     if args.skydive:
         mode = "skydive"
     elif args.text:
@@ -638,7 +638,7 @@ def main() -> int:
         if active_brain_provider() == "openai":
             print("  1) Запустите: run.bat --setup-brain  (мастер выбора облачного провайдера и ключа)")
             print("  2) Или введите в чате: /brain key <API-КЛЮЧ>")
-            print("  3) Или задайте OPENAI_API_KEY и FREEDOMPILLOT_OPENAI_MODEL (для OpenRouter — OPENROUTER_API_KEY)")
+            print("  3) Или задайте OPENAI_API_KEY и FREEDOMPILOT_OPENAI_MODEL (для OpenRouter — OPENROUTER_API_KEY)")
             print("  Локальный режим (Ollama): run.bat --brain-provider ollama")
             print()
             print("Можно продолжить — но запросы к модели будут ошибкой, пока ключ не задан.")
@@ -654,7 +654,7 @@ def main() -> int:
     tts.start()
     if tts.enabled:
         print("[TTS] Озвучка включена.")
-        tts.speak("FreedomPillot готов к работе.")
+        tts.speak("FreedomPilot готов к работе.")
     else:
         print("[TTS] Озвучка выключена.")
 
@@ -671,7 +671,7 @@ def main() -> int:
     # try to init STT
     stt = None
     try:
-        from freedompillot.stt import STT
+        from freedompilot.stt import STT
 
         stt = STT()
         # lazy load on first listen; but preflight audio deps
@@ -774,7 +774,7 @@ def _wake_variants() -> list[str]:
     if wake:
         variants.append(wake)
     # common recognition variants
-    for v in ["фридомпиллот", "гига пилот", "гигапила", "гигапило", "freedompillot"]:
+    for v in ["фридомпилот", "гига пилот", "гигапила", "гигапило", "freedompilot"]:
         if v not in variants:
             variants.append(v)
     return variants
@@ -807,7 +807,7 @@ def mic_test() -> int:
     try:
         import sounddevice as sd
         import numpy as np
-        from freedompillot.stt import _pick_input_device
+        from freedompilot.stt import _pick_input_device
 
         dev = CONFIG.mic_device if CONFIG.mic_device is not None else _pick_input_device()
         d = sd.query_devices(dev)
@@ -855,9 +855,9 @@ def _strip_wake_word(text: str) -> str:
 
 def run_voice_loop(agent: Agent, stt, tts: TTS, on_tool) -> int:
     print("Режим: ГОЛОСОВОЙ (hands-free).")
-    print(f"  - Скажите '{CONFIG.wake_word}' и команду (например: \"FreedomPillot, открой блокнот\")")
+    print(f"  - Скажите '{CONFIG.wake_word}' и команду (например: \"FreedomPilot, открой блокнот\")")
     print("  - После ответа можно сразу говорить снова.")
-    print("  - Скажите 'FreedomPillot стоп' или нажмите Ctrl+C для выхода.")
+    print("  - Скажите 'FreedomPilot стоп' или нажмите Ctrl+C для выхода.")
     print()
     active = False  # after wake word or after reply, accept next command more loosely
     mic_errors = 0
@@ -884,7 +884,7 @@ def run_voice_loop(agent: Agent, stt, tts: TTS, on_tool) -> int:
         print(f"Вы (голос)> {user}")
         low = user.lower().strip(" .,!:")
 
-        if low in {"выход", "стоп", "хватит", "exit", "quit", "stop", "фридомпиллот стоп", "фридомпиллот выход"}:
+        if low in {"выход", "стоп", "хватит", "exit", "quit", "stop", "фридомпилот стоп", "фридомпилот выход"}:
             reply = "Отключаюсь. До связи!"
             print(f"\n{CONFIG.name}> {reply}\n")
             tts.speak(reply, wait=True)
@@ -898,7 +898,7 @@ def run_voice_loop(agent: Agent, stt, tts: TTS, on_tool) -> int:
 
         command = _strip_wake_word(user) if has_wake else user.strip()
         if not command:
-            # user just said "FreedomPillot"
+            # user just said "FreedomPilot"
             tts.speak("Да, слушаю.", wait=True)
             active = True
             continue

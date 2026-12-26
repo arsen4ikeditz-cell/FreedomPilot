@@ -127,7 +127,7 @@ LOGO_PNG = os.path.join(ASSETS_DIR, "logo.png")
 LOGO_ORB_PNG = os.path.join(ASSETS_DIR, "logo_orb.png")
 LOGO_APP_PNG = os.path.join(ASSETS_DIR, "logo_app.png")
 
-PLACEHOLDER = "Спросите FreedomPillot…  (Ctrl+Space — голос)"
+PLACEHOLDER = "Спросите FreedomPilot…  (Ctrl+Space — голос)"
 PLACEHOLDER_VOICE = "Только голосовой ввод — нажмите Ctrl+Space и говорите"
 
 AUTO_HIDE: dict[str, float] = {
@@ -163,7 +163,7 @@ class _Task:
 
 
 class SkydiveUI:
-    """Compact always-on-top FreedomPillot overlay: orb + input pill + captions."""
+    """Compact always-on-top FreedomPilot overlay: orb + input pill + captions."""
 
     def __init__(self, *, model: Optional[str] = None, provider: Optional[str] = None) -> None:
         self.override_model = (model or "").strip() or None
@@ -244,7 +244,7 @@ class SkydiveUI:
         self.sh = self.root.winfo_screenheight()
         x = (self.sw - W) // 2
         try:
-            bottom_margin = int(os.environ.get("FREEDOMPILLOT_UI_BOTTOM", "44"))
+            bottom_margin = int(os.environ.get("FREEDOMPILOT_UI_BOTTOM", "44"))
         except Exception:
             bottom_margin = 44
         y = max(0, self.sh - H - bottom_margin)
@@ -253,7 +253,7 @@ class SkydiveUI:
         self.canvas = tk.Canvas(self.root, width=W, height=H, bg=MAGIC, highlightthickness=0, bd=0)
         self.canvas.pack(fill="both", expand=True)
         self.root.update_idletasks()
-        # Keep FreedomPillot' own overlay out of the screenshots the agent sees (unless testing).
+        # Keep FreedomPilot' own overlay out of the screenshots the agent sees (unless testing).
         exclude_from_capture(self.root)
 
         # fonts
@@ -304,7 +304,7 @@ class SkydiveUI:
         # background probes and loops
         self.live.start()
         self._pending_welcome = True
-        threading.Thread(target=self._probe_vision, name="freedompillot-vision-probe", daemon=True).start()
+        threading.Thread(target=self._probe_vision, name="freedompilot-vision-probe", daemon=True).start()
         self._tick_job = self.root.after(40, self._tick)
         self._greet_job = self.root.after(900, self._greet)
 
@@ -340,7 +340,7 @@ class SkydiveUI:
             pass
 
     def _restore_foreign_foreground(self) -> None:
-        """Если в фокусе сейчас окно FreedomPillot — вернуть фокус последнему чужому окну.
+        """Если в фокусе сейчас окно FreedomPilot — вернуть фокус последнему чужому окну.
 
         Клик по кнопке микрофона/орбу/полю делает активным окно панели, и тогда весь
         ввод (SendInput, Ctrl+V, type_text) уходит в панель, а не в Не блокнот/браузер.
@@ -363,12 +363,12 @@ class SkydiveUI:
             if u.IsIconic(ctypes.c_void_p(target)):
                 u.ShowWindow(ctypes.c_void_p(target), 9)  # SW_RESTORE
             u.SetForegroundWindow(ctypes.c_void_p(target))
-            print("[FreedomPillot] Фокус возвращён окну пользователя перед задачей.")
+            print("[FreedomPilot] Фокус возвращён окну пользователя перед задачей.")
         except Exception:
             pass
 
     def _load_logo(self) -> None:
-        """Логотип FreedomPillot: эмблема для орба и иконка окна (freedompillot/assets/logo*)."""
+        """Логотип FreedomPilot: эмблема для орба и иконка окна (freedompilot/assets/logo*)."""
         try:
             from PIL import Image, ImageTk
 
@@ -380,7 +380,7 @@ class SkydiveUI:
                 self._logo_orb = ImageTk.PhotoImage(img, master=self.root)
         except Exception as e:
             self._logo_orb = None
-            print(f"[FreedomPillot] Логотип орба недоступен: {e}")
+            print(f"[FreedomPilot] Логотип орба недоступен: {e}")
         try:
             if os.path.exists(LOGO_ICO):
                 self.root.iconbitmap(LOGO_ICO)
@@ -392,7 +392,7 @@ class SkydiveUI:
                 self._logo_icon = ImageTk.PhotoImage(icon, master=self.root)
                 self.root.iconphoto(True, self._logo_icon)
         except Exception as e:
-            print(f"[FreedomPillot] Иконка окна недоступна: {e}")
+            print(f"[FreedomPilot] Иконка окна недоступна: {e}")
 
     def _draw_bar(self) -> None:
         c = self.canvas
@@ -529,12 +529,12 @@ class SkydiveUI:
             keyboard.add_hotkey("ctrl+alt+n", lambda: self._put("hotkey", {"name": "confirm_no"}), suppress=False)
             keyboard.add_hotkey("ctrl+alt+l", lambda: self._put("hotkey", {"name": "live_preview"}), suppress=False)
             keyboard.on_press_key("esc", self._esc_hook, suppress=False)
-            print("[FreedomPillot] Горячие клавиши: Ctrl+Space — микрофон, Ctrl+Alt+F9 / Esc×2 — стоп, "
+            print("[FreedomPilot] Горячие клавиши: Ctrl+Space — микрофон, Ctrl+Alt+F9 / Esc×2 — стоп, "
                   "Ctrl+Alt+Y/N — подтвердить/отменить, Ctrl+Alt+L — живой экран. "
                   "Во время задачи сверху экрана видна кликабельная кнопка «СТОП».")
         except Exception as e:
             self._kb = None
-            print(f"[FreedomPillot] Глобальные горячие клавиши недоступны: {e}")
+            print(f"[FreedomPilot] Глобальные горячие клавиши недоступны: {e}")
 
     def _esc_hook(self, _event: Any = None) -> None:
         self._put("esc", {"time": time.time()})
@@ -663,7 +663,7 @@ class SkydiveUI:
         c.create_oval(cx - 23, cy - 23, cx + 23, cy + 23, fill="#0F172A", outline="#1F2A3A", width=1.5, tags=tags)
 
         def emblem(ring: str, inner_bg: str = "#0F172A", inner_outline: str = "") -> None:
-            """Внутренний диск орба + логотип FreedomPillot (треугольная эмблема)."""
+            """Внутренний диск орба + логотип FreedomPilot (треугольная эмблема)."""
             c.create_oval(cx - 18, cy - 18, cx + 18, cy + 18, fill=inner_bg,
                           outline=inner_outline or ring, width=1.2, tags=tags)
             if self._logo_orb is not None:
@@ -1014,7 +1014,7 @@ class SkydiveUI:
             self.overlay.annotate(data)
             self.root.lift()
         except Exception as e:
-            print(f"[FreedomPillot] Ошибка аннотации: {e}")
+            print(f"[FreedomPilot] Ошибка аннотации: {e}")
 
     def _clear_annotations(self) -> None:
         try:
@@ -1042,7 +1042,7 @@ class SkydiveUI:
             elif ev == "hide":
                 self.agent_cursor.hide()
         except Exception as e:
-            print(f"[FreedomPillot] Ошибка курсора агента: {e}")
+            print(f"[FreedomPilot] Ошибка курсора агента: {e}")
 
     def _hide_agent_cursor(self) -> None:
         try:
@@ -1080,7 +1080,7 @@ class SkydiveUI:
 
         win = tk.Toplevel(self.root)
         self._settings_win = win
-        win.title("Настройки — FreedomPillot")
+        win.title("Настройки — FreedomPilot")
         win.configure(bg=BAR_BG)
         win.resizable(False, False)
         try:
@@ -1107,7 +1107,7 @@ class SkydiveUI:
             tk.Label(header, image=self._settings_logo, bg=BAR_BG).pack(side="left", padx=(0, 10))
         except Exception:
             pass
-        tk.Label(header, text="Настройки FreedomPillot", bg=BAR_BG, fg=TEXT,
+        tk.Label(header, text="Настройки FreedomPilot", bg=BAR_BG, fg=TEXT,
                  font=tkfont.Font(family="Segoe UI", size=13, weight="bold")).pack(side="left")
 
         body = tk.Frame(win, bg=BAR_BG)
@@ -1137,7 +1137,7 @@ class SkydiveUI:
             anchor="w", cursor="hand2", padx=2, pady=4,
         ).pack(fill="x", anchor="w")
 
-        tk.Label(body, text="Настройки сохраняются в freedompillot_settings.json и применяются сразу.",
+        tk.Label(body, text="Настройки сохраняются в freedompilot_settings.json и применяются сразу.",
                  bg=BAR_BG, fg=DIM, font=f_hint, justify="left",
                  wraplength=w - 48).pack(fill="x", anchor="w", pady=(12, 0))
 
@@ -1157,7 +1157,7 @@ class SkydiveUI:
             win.focus_force()
         except Exception:
             pass
-        print("[FreedomPillot] Открыты настройки.")
+        print("[FreedomPilot] Открыты настройки.")
 
     def _close_settings(self) -> None:
         try:
@@ -1179,9 +1179,9 @@ class SkydiveUI:
             CONFIG.voice_only = enabled
             save_settings({"voice_only": enabled})
         except Exception as e:
-            print(f"[FreedomPillot] Не удалось сохранить voice_only: {e}")
+            print(f"[FreedomPilot] Не удалось сохранить voice_only: {e}")
         self._apply_voice_only_ui()
-        print(f"[FreedomPillot] Только голосовой ввод: {'вкл' if enabled else 'выкл'}.")
+        print(f"[FreedomPilot] Только голосовой ввод: {'вкл' if enabled else 'выкл'}.")
         if enabled:
             self._show_bubble("ГОЛОСОВОЙ ВВОД",
                               "Включён только голосовой ввод: текст отключён. Нажмите Ctrl+Space и говорите.",
@@ -1197,7 +1197,7 @@ class SkydiveUI:
             CONFIG.tts_enabled = enabled
             save_settings({"tts_enabled": enabled})
         except Exception as e:
-            print(f"[FreedomPillot] Не удалось сохранить tts_enabled: {e}")
+            print(f"[FreedomPilot] Не удалось сохранить tts_enabled: {e}")
         try:
             self.tts.enabled = enabled
         except Exception:
@@ -1215,7 +1215,7 @@ class SkydiveUI:
                     self.tts.start()
             except Exception:
                 pass
-        print(f"[FreedomPillot] Озвучивание ответов: {'вкл' if enabled else 'выкл'}.")
+        print(f"[FreedomPilot] Озвучивание ответов: {'вкл' if enabled else 'выкл'}.")
         self._show_bubble("НАСТРОЙКИ",
                           "Озвучивание ответов включено." if enabled else "Озвучивание ответов выключено.",
                           kind="info")
@@ -1302,10 +1302,10 @@ class SkydiveUI:
             self._sync_live_preview(force=True)
             self._refresh_live_preview(time.time(), force=True)
             if self.preview_pinned:
-                self._show_bubble("ЖИВОЙ ЭКРАН", "Окно реального времени закреплено: видно, что FreedomPillot видит прямо сейчас.",
+                self._show_bubble("ЖИВОЙ ЭКРАН", "Окно реального времени закреплено: видно, что FreedomPilot видит прямо сейчас.",
                                   kind="info")
             else:
-                self._show_bubble("ЖИВОЙ ЭКРАН", "Окно скрыто. Оно снова появится, пока FreedomPillot выполняет задачу.",
+                self._show_bubble("ЖИВОЙ ЭКРАН", "Окно скрыто. Оно снова появится, пока FreedomPilot выполняет задачу.",
                                   kind="info")
             return True
         if low in {"/exit", "/quit", "/выход"}:
@@ -1392,7 +1392,7 @@ class SkydiveUI:
             try:
                 save_settings({"vision_model": model_name, "vision_provider": self.override_provider})
             except Exception as e:
-                print(f"[FreedomPillot] Не удалось сохранить настройку: {e}")
+                print(f"[FreedomPilot] Не удалось сохранить настройку: {e}")
             self._start_vision_probe()
             self._show_bubble("ЗРЕНИЕ", f"Проверяю модель зрения: {model_name} ({self.override_provider})…", kind="info")
             return True
@@ -1413,7 +1413,7 @@ class SkydiveUI:
 
     def _start_vision_probe(self) -> None:
         self.vision_info = {}
-        threading.Thread(target=self._probe_vision, name="freedompillot-vision-probe", daemon=True).start()
+        threading.Thread(target=self._probe_vision, name="freedompilot-vision-probe", daemon=True).start()
 
     def _handle_brain_slash(self, text: str) -> None:
         rest = text.strip()[6:].strip()
@@ -1650,7 +1650,7 @@ class SkydiveUI:
                 "НУЖЕН API-КЛЮЧ",
                 "Облачный мозг не настроен: не задан API-ключ.\n"
                 "Запустите run.bat заново (мастер настройки) или введите здесь:\n"
-                "/brain key <КЛЮЧ> — ключ сохранится в freedompillot_settings.json.",
+                "/brain key <КЛЮЧ> — ключ сохранится в freedompilot_settings.json.",
                 kind="error",
             )
             self._schedule_state_reset("idle", 4500)
@@ -1669,12 +1669,12 @@ class SkydiveUI:
         self._clear_annotations()
         self._set_state("thinking")
         self._show_bubble("ВЫ", text, kind="user")
-        print(f"\n[FreedomPillot] Задача: {text}")
+        print(f"\n[FreedomPilot] Задача: {text}")
 
         def _launch() -> None:
             if not self._alive or self.current_task is not task or task.cancel.is_set():
                 return
-            threading.Thread(target=self._run_task, args=(task,), name=f"freedompillot-task-{task.epoch}",
+            threading.Thread(target=self._run_task, args=(task,), name=f"freedompilot-task-{task.epoch}",
                              daemon=True).start()
 
         # let the user's request stay on screen for a moment
@@ -1720,7 +1720,7 @@ class SkydiveUI:
                     threading.Thread(
                         target=self._learn_from_task,
                         args=(task.goal, answer, log),
-                        name="freedompillot-learn", daemon=True,
+                        name="freedompilot-learn", daemon=True,
                     ).start()
         except TaskCancelled:
             emit("cancelled", {})
@@ -1823,7 +1823,7 @@ class SkydiveUI:
         self.level = 0.0
         self._set_state("idle")
         if had_activity:
-            print("[FreedomPillot] Остановлено пользователем.")
+            print("[FreedomPilot] Остановлено пользователем.")
             self._show_bubble("ОСТАНОВЛЕНО", reason, kind="info")
         else:
             self._clear_bubble()
@@ -1852,7 +1852,7 @@ class SkydiveUI:
         # Микрофон доступен и во время задачи: чтобы можно было сказать «стоп».
         self._start_listening()
         # Клик по кнопке сделал окно панели активным — возвращаем фокус программе пользователя,
-        # чтобы агент мог в неё печатать (а не в панель FreedomPillot).
+        # чтобы агент мог в неё печатать (а не в панель FreedomPilot).
         self._restore_foreign_foreground()
 
     def _start_listening(self) -> None:
@@ -1870,7 +1870,7 @@ class SkydiveUI:
         self.level_smooth = 0.0
         self._set_state("listening")
         self._show_bubble("СЛУШАЮ", "Говорите…", kind="user", thought="Микрофон включён")
-        threading.Thread(target=self._voice_worker, args=(vid, stop_ev), name="freedompillot-voice", daemon=True).start()
+        threading.Thread(target=self._voice_worker, args=(vid, stop_ev), name="freedompilot-voice", daemon=True).start()
 
     def _get_stt(self):
         with self._stt_lock:
@@ -1934,10 +1934,10 @@ class SkydiveUI:
             self._show_bubble("НЕ РАССЛЫШАЛ", hint, kind="info")
             return
         print(f"[Голос] {text}")
-        # strip optional wake word ("FreedomPillot, ...")
+        # strip optional wake word ("FreedomPilot, ...")
         import re
 
-        stripped = re.sub(r"^(?:эй\s+|hey\s+|окей\s+)?(?:фридомпиллот|freedompillot)[\s,:!\-]*", "", text, flags=re.I).strip()
+        stripped = re.sub(r"^(?:эй\s+|hey\s+|окей\s+)?(?:фридомпилот|freedompilot)[\s,:!\-]*", "", text, flags=re.I).strip()
         if not stripped:
             self._show_bubble("СЛУШАЮ", "Да, слушаю. Что сделать?", kind="info")
             return
@@ -1996,22 +1996,22 @@ class SkydiveUI:
         self.vision_info = data
         if data.get("ok"):
             where = "облако" if data.get("provider") == "openai" else "локально"
-            print(f"[FreedomPillot] Мозг/зрение: {data.get('model')} ({where}, {data.get('provider')})")
+            print(f"[FreedomPilot] Мозг/зрение: {data.get('model')} ({where}, {data.get('provider')})")
             if self._pending_welcome:
                 self._pending_welcome = False
                 if self.current_task is None and not self.listening and self.bubble is None:
                     self._show_welcome()
         else:
             if data.get("need_key"):
-                print("[FreedomPillot] " + cloud_setup_hint())
+                print("[FreedomPilot] " + cloud_setup_hint())
                 header = "НУЖЕН API-КЛЮЧ"
                 text = (
                     "Облачный мозг не настроен: не задан API-ключ.\n"
                     "Запустите run.bat заново — мастер предложит выбрать провайдера и вставить ключ.\n"
-                    "Или введите здесь: /brain key <КЛЮЧ>  (сохранится в freedompillot_settings.json)."
+                    "Или введите здесь: /brain key <КЛЮЧ>  (сохранится в freedompilot_settings.json)."
                 )
             else:
-                print("[FreedomPillot] Vision-модель не найдена. Локально: ollama pull qwen3-vl:8b; "
+                print("[FreedomPilot] Vision-модель не найдена. Локально: ollama pull qwen3-vl:8b; "
                       "облако: /brain provider openai|openrouter|gemini|gigachat|aistudio, затем /brain key <КЛЮЧ>.")
                 header = "НУЖНА VISION-МОДЕЛЬ"
                 text = (
@@ -2031,7 +2031,7 @@ class SkydiveUI:
             where = "облако" if info.get("provider") == "openai" else "локально"
             model_line = f"Мозг: {info.get('model')} ({where}).\n"
         self._show_bubble(
-            "FREEDOMPILLOT НА СВЯЗИ",
+            "FREEDOMPILOT НА СВЯЗИ",
             model_line +
             "Я вижу экран в реальном времени и управляю компьютером.\n"
             "Сначала думаю и отвечаю как в чате (показываю план), потом выполняю. Простые вопросы — просто отвечаю.\n"
@@ -2046,7 +2046,7 @@ class SkydiveUI:
         if not self._alive:
             return
         if self.tts.enabled and self.current_task is None and not self.listening:
-            self.tts.speak("FreedomPillot на связи. Готов помочь.")
+            self.tts.speak("FreedomPilot на связи. Готов помочь.")
 
     # ======================================================================
     # State reset timers
@@ -2091,7 +2091,7 @@ class SkydiveUI:
             try:
                 self._handle_event(kind, data, epoch)
             except Exception as e:
-                print(f"[FreedomPillot] Ошибка обработки события {kind}: {e}")
+                print(f"[FreedomPilot] Ошибка обработки события {kind}: {e}")
 
     def _handle_event(self, kind: str, data: dict[str, Any], epoch: Optional[int]) -> None:
         if kind == "level":
@@ -2215,7 +2215,7 @@ class SkydiveUI:
                 kind="working" if needs_action else "assistant",
                 thought=thought,
             )
-            print(f"[FreedomPillot] План (как в чате): {self._short(body, 300)}")
+            print(f"[FreedomPilot] План (как в чате): {self._short(body, 300)}")
             return
 
         if kind == "action":
@@ -2228,7 +2228,7 @@ class SkydiveUI:
             }
             self._show_bubble(self._work["header"], self._work["action"], kind="working",
                               thought=self._work["thought"])
-            print(f"[FreedomPillot] {self._work['header']}: {self._work['action']}")
+            print(f"[FreedomPilot] {self._work['header']}: {self._work['action']}")
             return
 
         if kind == "action_result":
@@ -2266,7 +2266,7 @@ class SkydiveUI:
             step = data.get("step", "?")
             thought = f"Шаг {step} · {action}" if action else ""
             self._show_bubble("ТРЕБУЕТСЯ ПОДТВЕРЖДЕНИЕ", prompt, kind="confirm", thought=thought, confirm=True)
-            print(f"[FreedomPillot] Требуется подтверждение: {prompt}")
+            print(f"[FreedomPilot] Требуется подтверждение: {prompt}")
             return
 
         if kind == "final":
@@ -2288,7 +2288,7 @@ class SkydiveUI:
 
         if kind == "error":
             msg = str(data.get("text") or "Неизвестная ошибка.")
-            print(f"[FreedomPillot] Ошибка: {msg}")
+            print(f"[FreedomPilot] Ошибка: {msg}")
             self._clear_annotations()
             self._set_state("error")
             self._show_bubble("ОШИБКА", msg, kind="error")
@@ -2334,7 +2334,7 @@ class SkydiveUI:
                 self.live_preview.hide()
         except Exception as e:
             if force:
-                print(f"[FreedomPillot] Живой экран: {e}")
+                print(f"[FreedomPilot] Живой экран: {e}")
 
     def _refresh_live_preview(self, now: float, force: bool = False) -> None:
         if not self.live_preview.visible:
@@ -2350,7 +2350,7 @@ class SkydiveUI:
         try:
             self.live_preview.update_frame(img, stats, observe)
         except Exception as e:
-            print(f"[FreedomPillot] Ошибка обновления живого экрана: {e}")
+            print(f"[FreedomPilot] Ошибка обновления живого экрана: {e}")
 
     def _toggle_live_preview(self) -> None:
         self.preview_pinned = not self.preview_pinned
@@ -2359,13 +2359,13 @@ class SkydiveUI:
         if self.preview_pinned:
             self._show_bubble(
                 "ЖИВОЙ ЭКРАН",
-                "Окно реального времени закреплено: видно, что FreedomPillot видит прямо сейчас.",
+                "Окно реального времени закреплено: видно, что FreedomPilot видит прямо сейчас.",
                 kind="info",
             )
         else:
             self._show_bubble(
                 "ЖИВОЙ ЭКРАН",
-                "Окно скрыто. Оно появится снова, пока FreedomPillot выполняет задачу или слушает микрофон.",
+                "Окно скрыто. Оно появится снова, пока FreedomPilot выполняет задачу или слушает микрофон.",
                 kind="info",
             )
 
@@ -2396,7 +2396,7 @@ class SkydiveUI:
                     if not tts_active and (now - self._bubble_updated) > timeout:
                         self._clear_bubble()
         except Exception as e:
-            print(f"[FreedomPillot] Ошибка UI-цикла: {e}")
+            print(f"[FreedomPilot] Ошибка UI-цикла: {e}")
         finally:
             if self._alive:
                 try:
@@ -2470,7 +2470,7 @@ class SkydiveUI:
             self.root.destroy()
         except Exception:
             pass
-        print("[FreedomPillot] Выход.")
+        print("[FreedomPilot] Выход.")
 
     def run(self) -> int:
         try:
@@ -2481,7 +2481,7 @@ class SkydiveUI:
 
 
 def run_skydive(*, model: Optional[str] = None, provider: Optional[str] = None) -> int:
-    """Launch the FreedomPillot overlay UI (blocking)."""
+    """Launch the FreedomPilot overlay UI (blocking)."""
     ui = SkydiveUI(model=model, provider=provider)
     return ui.run()
 

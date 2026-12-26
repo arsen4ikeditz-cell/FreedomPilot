@@ -1358,7 +1358,7 @@ def tool_screenshot(path: str | None = None) -> str:
         img = pyautogui.screenshot()
         if not path:
             ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-            out = Path.home() / "Pictures" / f"freedompillot_screenshot_{ts}.png"
+            out = Path.home() / "Pictures" / f"freedompilot_screenshot_{ts}.png"
             out.parent.mkdir(parents=True, exist_ok=True)
             path = str(out)
         else:

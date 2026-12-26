@@ -32,7 +32,7 @@ PH = 2 * BORDER_W + TOP_PAD + HEADER_H + GAP + IMG_H + GAP + FOOTER_H + BOTTOM_P
 
 
 class LivePreview:
-    """Small always-on-top panel: live thumbnail of what FreedomPillot sees + stream stats.
+    """Small always-on-top panel: live thumbnail of what FreedomPilot sees + stream stats.
 
     Excluded from screen capture so the agent never sees its own preview.
     Draggable; follows the main bar unless the user moved it manually.
@@ -164,7 +164,7 @@ class LivePreview:
             make_tool_window(self.top)
             self.top.lift()
         except Exception as e:
-            print(f"[FreedomPillot] Не удалось показать окно живого экрана: {e}")
+            print(f"[FreedomPilot] Не удалось показать окно живого экрана: {e}")
             self.visible = False
 
     def hide(self) -> None:
@@ -213,7 +213,7 @@ class LivePreview:
                 self._photo = photo
                 self._last_seq = seq
             except Exception as e:
-                print(f"[FreedomPillot] Окно живого экрана: {e}")
+                print(f"[FreedomPilot] Окно живого экрана: {e}")
 
         age = float(stats.get("age") or 0.0)
         fps = float(stats.get("fps_measured") or stats.get("fps") or 0.0)

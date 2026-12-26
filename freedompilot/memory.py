@@ -12,7 +12,7 @@ MAX_RULE_LEN = 140   # максимальная длина одного прав
 
 
 def _memory_path() -> Path:
-    return Path.cwd() / "freedompillot_memory.json"
+    return Path.cwd() / "freedompilot_memory.json"
 
 
 def _default() -> dict[str, Any]:

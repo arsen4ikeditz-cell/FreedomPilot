@@ -132,7 +132,7 @@ def cloud_env_key(provider: str | None = None) -> str:
     """API key from environment for the selected cloud provider (env wins over saved settings)."""
     name = normalize_cloud_provider(provider if provider is not None else CONFIG.cloud_provider)
     preset = CLOUD_PRESETS[name]
-    for var in (preset.get("env_key", ""), "FREEDOMPILLOT_API_KEY"):
+    for var in (preset.get("env_key", ""), "FREEDOMPILOT_API_KEY"):
         if not var:
             continue
         val = (os.environ.get(var) or "").strip()
@@ -157,7 +157,7 @@ def cloud_preset(provider: str | None = None) -> dict[str, str]:
 
 def _settings_path() -> Path:
     # store next to project (working dir) for simplicity
-    return Path.cwd() / "freedompillot_settings.json"
+    return Path.cwd() / "freedompilot_settings.json"
 
 
 def load_settings() -> dict:
@@ -185,12 +185,12 @@ class Config:
     # ---- Brain: cloud LLM by default (OpenAI-compatible API) ----
     # llm_provider: "openai" = cloud (OpenAI / OpenRouter / Gemini / Groq / custom),
     #               "ollama" = local fallback.
-    llm_provider: str = field(default_factory=lambda: _env("FREEDOMPILLOT_LLM_PROVIDER", "openai"))
-    cloud_provider: str = field(default_factory=lambda: _env("FREEDOMPILLOT_CLOUD_PROVIDER", "openai"))
+    llm_provider: str = field(default_factory=lambda: _env("FREEDOMPILOT_LLM_PROVIDER", "openai"))
+    cloud_provider: str = field(default_factory=lambda: _env("FREEDOMPILOT_CLOUD_PROVIDER", "openai"))
     openai_base_url: str = field(default_factory=lambda: _env("OPENAI_BASE_URL", ""))
     openai_api_key: str = field(default_factory=lambda: "")  # resolved in __post_init__ (provider-aware env / saved)
-    openai_model: str = field(default_factory=lambda: _env("FREEDOMPILLOT_OPENAI_MODEL", ""))
-    llm_timeout: int = field(default_factory=lambda: int(_env("FREEDOMPILLOT_LLM_TIMEOUT", "120") or "120"))
+    openai_model: str = field(default_factory=lambda: _env("FREEDOMPILOT_OPENAI_MODEL", ""))
+    llm_timeout: int = field(default_factory=lambda: int(_env("FREEDOMPILOT_LLM_TIMEOUT", "120") or "120"))
     # ---- GigaChat (OAuth2: Authorization Key -> Access token; токен живёт ~30 минут) ----
     gigachat_oauth_url: str = field(default_factory=lambda: _env("GIGACHAT_OAUTH_URL", GIGACHAT_OAUTH_URL))
     gigachat_scope: str = field(default_factory=lambda: _env("GIGACHAT_SCOPE", GIGACHAT_SCOPE))
@@ -199,7 +199,7 @@ class Config:
 
     # ---- Local fallback (Ollama) ----
     ollama_url: str = field(default_factory=lambda: _env("OLLAMA_URL", "http://localhost:11434"))
-    model: str = field(default_factory=lambda: _env("FREEDOMPILLOT_MODEL", "hf.co/ai-sage/GigaChat4-37B-A4B-GGUF:Q4_K_M"))
+    model: str = field(default_factory=lambda: _env("FREEDOMPILOT_MODEL", "hf.co/ai-sage/GigaChat4-37B-A4B-GGUF:Q4_K_M"))
     temperature: float = 0.3
     max_steps: int = 12  # max tool-use steps per request
 
@@ -207,56 +207,56 @@ class Config:
     whisper_model: str = field(default_factory=lambda: _env("WHISPER_MODEL", "small"))
     whisper_device: str = field(default_factory=lambda: _env("WHISPER_DEVICE", "cpu"))  # "cpu" or "cuda"
     whisper_compute_type: str = field(default_factory=lambda: _env("WHISPER_COMPUTE", "int8"))
-    language: str = field(default_factory=lambda: _env("FREEDOMPILLOT_LANG", "ru"))  # "ru", "en", or "auto"
+    language: str = field(default_factory=lambda: _env("FREEDOMPILOT_LANG", "ru"))  # "ru", "en", or "auto"
     sample_rate: int = 16000
     mic_device: int | None = None
 
     # Text-to-speech
-    tts_enabled: bool = field(default_factory=lambda: _env("FREEDOMPILLOT_TTS", "1") != "0")
-    tts_backend: str = field(default_factory=lambda: _env("FREEDOMPILLOT_TTS_BACKEND", "windows"))  # windows|elevenlabs
+    tts_enabled: bool = field(default_factory=lambda: _env("FREEDOMPILOT_TTS", "1") != "0")
+    tts_backend: str = field(default_factory=lambda: _env("FREEDOMPILOT_TTS_BACKEND", "windows"))  # windows|elevenlabs
     tts_rate: int = 185  # words per minute (pyttsx3/sapi)
-    tts_voice_hint: str = field(default_factory=lambda: _env("FREEDOMPILLOT_TTS_VOICE", ""))  # substring to pick voice
+    tts_voice_hint: str = field(default_factory=lambda: _env("FREEDOMPILOT_TTS_VOICE", ""))  # substring to pick voice
     elevenlabs_api_key: str = field(default_factory=lambda: _env("ELEVENLABS_API_KEY", ""))
     elevenlabs_voice_id: str = field(default_factory=lambda: _env("ELEVENLABS_VOICE_ID", "EXAVITQu4vr4xnSDxMaL"))  # default voice
     elevenlabs_model: str = field(default_factory=lambda: _env("ELEVENLABS_MODEL", "eleven_multilingual_v2"))
 
     # Behavior
-    name: str = "FreedomPillot"
+    name: str = "FreedomPilot"
     confirm_dangerous: bool = True
-    wake_word: str = field(default_factory=lambda: _env("FREEDOMPILLOT_WAKE_WORD", "фридомпиллот"))
+    wake_word: str = field(default_factory=lambda: _env("FREEDOMPILOT_WAKE_WORD", "фридомпилот"))
     voice_mode: bool = True  # False = text-only mode
     # «Только голосовой ввод»: поле ввода отключено, управление голосом (Ctrl+Space / кнопка 🎤).
-    voice_only: bool = field(default_factory=lambda: _env("FREEDOMPILLOT_VOICE_ONLY", "0") == "1")
-    mode: str = field(default_factory=lambda: _env("FREEDOMPILLOT_MODE", "skydive"))  # skydive|voice|ptt|text
+    voice_only: bool = field(default_factory=lambda: _env("FREEDOMPILOT_VOICE_ONLY", "0") == "1")
+    mode: str = field(default_factory=lambda: _env("FREEDOMPILOT_MODE", "skydive"))  # skydive|voice|ptt|text
 
-    # FreedomPillot-style computer use (vision + mouse/keyboard)
+    # FreedomPilot-style computer use (vision + mouse/keyboard)
     # Vision is cloud too by default: provider "openai" uses the cloud brain's model.
-    vision_provider: str = field(default_factory=lambda: _env("FREEDOMPILLOT_VISION_PROVIDER", "openai"))  # openai|ollama|auto
-    vision_model: str = field(default_factory=lambda: _env("FREEDOMPILLOT_VISION_MODEL", ""))  # "" = follow cloud brain
+    vision_provider: str = field(default_factory=lambda: _env("FREEDOMPILOT_VISION_PROVIDER", "openai"))  # openai|ollama|auto
+    vision_model: str = field(default_factory=lambda: _env("FREEDOMPILOT_VISION_MODEL", ""))  # "" = follow cloud brain
     vision_max_width: int = 1280
     vision_max_height: int = 720
     vision_timeout: int = 240
-    vision_think: bool = field(default_factory=lambda: _env("FREEDOMPILLOT_VISION_THINK", "0") == "1")
+    vision_think: bool = field(default_factory=lambda: _env("FREEDOMPILOT_VISION_THINK", "0") == "1")
     # Сначала «размышление как в чате» (ответ + план), потом выполнение действий.
-    plan_enabled: bool = field(default_factory=lambda: _env("FREEDOMPILLOT_PLAN", "1") != "0")
+    plan_enabled: bool = field(default_factory=lambda: _env("FREEDOMPILOT_PLAN", "1") != "0")
     # Точное прицеливание: координаты клика уточняются по увеличенному фрагменту экрана.
-    precision_zoom: bool = field(default_factory=lambda: _env("FREEDOMPILLOT_PRECISION_ZOOM", "1") != "0")
-    precision_zoom_half: int = field(default_factory=lambda: int(_env("FREEDOMPILLOT_PRECISION_ZOOM_HALF", "170")))
+    precision_zoom: bool = field(default_factory=lambda: _env("FREEDOMPILOT_PRECISION_ZOOM", "1") != "0")
+    precision_zoom_half: int = field(default_factory=lambda: int(_env("FREEDOMPILOT_PRECISION_ZOOM_HALF", "170")))
     # Быстрая модель для «прицела» (уточнение точки по фрагменту); пусто — основная модель.
-    precision_zoom_model: str = field(default_factory=lambda: _env("FREEDOMPILLOT_PRECISION_ZOOM_MODEL", ""))
-    max_vision_steps: int = field(default_factory=lambda: int(_env("FREEDOMPILLOT_MAX_VISION_STEPS", "30")))
-    action_settle: float = field(default_factory=lambda: float(_env("FREEDOMPILLOT_ACTION_SETTLE", "0.3")))
+    precision_zoom_model: str = field(default_factory=lambda: _env("FREEDOMPILOT_PRECISION_ZOOM_MODEL", ""))
+    max_vision_steps: int = field(default_factory=lambda: int(_env("FREEDOMPILOT_MAX_VISION_STEPS", "30")))
+    action_settle: float = field(default_factory=lambda: float(_env("FREEDOMPILOT_ACTION_SETTLE", "0.3")))
     # Пауза перед выполнением действия (чтобы интерфейс успел показать шаг).
-    action_pre_wait: float = field(default_factory=lambda: float(_env("FREEDOMPILLOT_ACTION_PRE_WAIT", "0.05")))
-    cursor_duration: float = field(default_factory=lambda: float(_env("FREEDOMPILLOT_CURSOR_DURATION", "0.22")))
+    action_pre_wait: float = field(default_factory=lambda: float(_env("FREEDOMPILOT_ACTION_PRE_WAIT", "0.05")))
+    cursor_duration: float = field(default_factory=lambda: float(_env("FREEDOMPILOT_CURSOR_DURATION", "0.22")))
     # Real-time screen observation (continuous background capture)
-    live_screen: bool = field(default_factory=lambda: _env("FREEDOMPILLOT_LIVE_SCREEN", "1") != "0")
-    live_screen_fps: float = field(default_factory=lambda: float(_env("FREEDOMPILLOT_LIVE_FPS", "5")))
-    live_change_threshold: float = field(default_factory=lambda: float(_env("FREEDOMPILLOT_LIVE_CHANGE", "3.0")))
-    live_stale_diff: float = field(default_factory=lambda: float(_env("FREEDOMPILLOT_LIVE_STALE_DIFF", "6.0")))
+    live_screen: bool = field(default_factory=lambda: _env("FREEDOMPILOT_LIVE_SCREEN", "1") != "0")
+    live_screen_fps: float = field(default_factory=lambda: float(_env("FREEDOMPILOT_LIVE_FPS", "5")))
+    live_change_threshold: float = field(default_factory=lambda: float(_env("FREEDOMPILOT_LIVE_CHANGE", "3.0")))
+    live_stale_diff: float = field(default_factory=lambda: float(_env("FREEDOMPILOT_LIVE_STALE_DIFF", "6.0")))
 
     # Safety
-    safety_mode: str = field(default_factory=lambda: _env("FREEDOMPILLOT_SAFETY", "normal"))  # strict|normal
+    safety_mode: str = field(default_factory=lambda: _env("FREEDOMPILOT_SAFETY", "normal"))  # strict|normal
     # Commands that require confirmation before running
     dangerous_patterns: tuple[str, ...] = (
         "rm ", "del ", "rmdir", "rd ", "format", "shutdown", "reboot",
@@ -278,7 +278,7 @@ class Config:
         self.openai_base_url = self.openai_base_url.strip().rstrip("/")
 
         # Custom OPENAI_BASE_URL without an explicit provider: label it "custom".
-        if (not os.environ.get("FREEDOMPILLOT_CLOUD_PROVIDER")
+        if (not os.environ.get("FREEDOMPILOT_CLOUD_PROVIDER")
                 and self.cloud_provider == "openai"
                 and self.openai_base_url != CLOUD_PRESETS["openai"]["base_url"]):
             self.cloud_provider = "custom"
@@ -291,7 +291,7 @@ class Config:
         env_key = cloud_env_key(self.cloud_provider)
         self.openai_api_key = env_key or (self.openai_api_key or "").strip()
 
-        if not os.environ.get("FREEDOMPILLOT_VISION_PROVIDER") and self.llm_provider == "ollama":
+        if not os.environ.get("FREEDOMPILOT_VISION_PROVIDER") and self.llm_provider == "ollama":
             self.vision_provider = "ollama"
         self.vision_provider = normalize_vision_provider(self.vision_provider, default="openai")
         self.vision_model = (self.vision_model or "").strip()
@@ -303,45 +303,45 @@ CONFIG = Config()
 def apply_saved_settings() -> None:
     data = load_settings()
     # ---- local Ollama / legacy settings ----
-    if "model" in data and not os.environ.get("FREEDOMPILLOT_MODEL"):
+    if "model" in data and not os.environ.get("FREEDOMPILOT_MODEL"):
         CONFIG.model = str(data["model"])
-    if "language" in data and not os.environ.get("FREEDOMPILLOT_LANG"):
+    if "language" in data and not os.environ.get("FREEDOMPILOT_LANG"):
         CONFIG.language = str(data["language"])
-    if "tts_enabled" in data and not os.environ.get("FREEDOMPILLOT_TTS"):
+    if "tts_enabled" in data and not os.environ.get("FREEDOMPILOT_TTS"):
         CONFIG.tts_enabled = bool(data["tts_enabled"])
-    if "voice_only" in data and not os.environ.get("FREEDOMPILLOT_VOICE_ONLY"):
+    if "voice_only" in data and not os.environ.get("FREEDOMPILOT_VOICE_ONLY"):
         CONFIG.voice_only = bool(data["voice_only"])
-    if "mic_device" in data and not os.environ.get("FREEDOMPILLOT_MIC_DEVICE"):
+    if "mic_device" in data and not os.environ.get("FREEDOMPILOT_MIC_DEVICE"):
         try:
             CONFIG.mic_device = int(data["mic_device"])
         except Exception:
             CONFIG.mic_device = None
-    if "safety_mode" in data and not os.environ.get("FREEDOMPILLOT_SAFETY"):
+    if "safety_mode" in data and not os.environ.get("FREEDOMPILOT_SAFETY"):
         v = str(data["safety_mode"]).lower().strip()
         if v in {"strict", "normal"}:
             CONFIG.safety_mode = v
-    if "mode" in data and not os.environ.get("FREEDOMPILLOT_MODE"):
+    if "mode" in data and not os.environ.get("FREEDOMPILOT_MODE"):
         v = str(data["mode"]).lower().strip()
         if v in {"ptt", "voice", "voice-loop", "text", "skydive"}:
             CONFIG.mode = "voice" if v == "voice-loop" else v
-    if "tts_backend" in data and not os.environ.get("FREEDOMPILLOT_TTS_BACKEND"):
+    if "tts_backend" in data and not os.environ.get("FREEDOMPILOT_TTS_BACKEND"):
         CONFIG.tts_backend = str(data["tts_backend"]).lower().strip() or CONFIG.tts_backend
     if "elevenlabs_api_key" in data and not os.environ.get("ELEVENLABS_API_KEY"):
         CONFIG.elevenlabs_api_key = str(data["elevenlabs_api_key"])
     if "elevenlabs_voice_id" in data and not os.environ.get("ELEVENLABS_VOICE_ID"):
         CONFIG.elevenlabs_voice_id = str(data["elevenlabs_voice_id"])
-    if "tts_voice_hint" in data and not os.environ.get("FREEDOMPILLOT_TTS_VOICE"):
+    if "tts_voice_hint" in data and not os.environ.get("FREEDOMPILOT_TTS_VOICE"):
         CONFIG.tts_voice_hint = str(data["tts_voice_hint"])
 
     # ---- cloud brain settings ----
-    if "llm_provider" in data and not os.environ.get("FREEDOMPILLOT_LLM_PROVIDER"):
+    if "llm_provider" in data and not os.environ.get("FREEDOMPILOT_LLM_PROVIDER"):
         CONFIG.llm_provider = normalize_llm_provider(str(data["llm_provider"]))
     # A saved local-only brain without explicit vision settings → local vision too.
     if ("vision_provider" not in data and CONFIG.llm_provider == "ollama"
-            and not os.environ.get("FREEDOMPILLOT_VISION_PROVIDER")):
+            and not os.environ.get("FREEDOMPILOT_VISION_PROVIDER")):
         CONFIG.vision_provider = "ollama"
 
-    if "cloud_provider" in data and not os.environ.get("FREEDOMPILLOT_CLOUD_PROVIDER"):
+    if "cloud_provider" in data and not os.environ.get("FREEDOMPILOT_CLOUD_PROVIDER"):
         new_provider = normalize_cloud_provider(str(data["cloud_provider"]))
         old_provider = CONFIG.cloud_provider
         if new_provider != old_provider:
@@ -350,7 +350,7 @@ def apply_saved_settings() -> None:
             if (not os.environ.get("OPENAI_BASE_URL")
                     and CONFIG.openai_base_url.rstrip("/") == old_preset["base_url"].rstrip("/")):
                 CONFIG.openai_base_url = new_preset["base_url"]
-            if (not os.environ.get("FREEDOMPILLOT_OPENAI_MODEL")
+            if (not os.environ.get("FREEDOMPILOT_OPENAI_MODEL")
                     and CONFIG.openai_model == old_preset["model"]):
                 CONFIG.openai_model = new_preset["model"]
         CONFIG.cloud_provider = new_provider
@@ -359,7 +359,7 @@ def apply_saved_settings() -> None:
         v = str(data["openai_base_url"]).strip()
         if v:
             CONFIG.openai_base_url = v.rstrip("/")
-    if "openai_model" in data and not os.environ.get("FREEDOMPILLOT_OPENAI_MODEL"):
+    if "openai_model" in data and not os.environ.get("FREEDOMPILOT_OPENAI_MODEL"):
         v = str(data["openai_model"]).strip()
         if v:
             CONFIG.openai_model = v
@@ -375,13 +375,13 @@ def apply_saved_settings() -> None:
         CONFIG.openai_api_key = ""
 
     # ---- vision settings ----
-    if "vision_provider" in data and not os.environ.get("FREEDOMPILLOT_VISION_PROVIDER"):
+    if "vision_provider" in data and not os.environ.get("FREEDOMPILOT_VISION_PROVIDER"):
         raw = str(data["vision_provider"]).strip().lower()
         if raw:
             CONFIG.vision_provider = normalize_vision_provider(raw, default=CONFIG.vision_provider)
-    if "vision_model" in data and not os.environ.get("FREEDOMPILLOT_VISION_MODEL"):
+    if "vision_model" in data and not os.environ.get("FREEDOMPILOT_VISION_MODEL"):
         CONFIG.vision_model = str(data["vision_model"]).strip()
-    if "precision_zoom_model" in data and not os.environ.get("FREEDOMPILLOT_PRECISION_ZOOM_MODEL"):
+    if "precision_zoom_model" in data and not os.environ.get("FREEDOMPILOT_PRECISION_ZOOM_MODEL"):
         CONFIG.precision_zoom_model = str(data["precision_zoom_model"] or "").strip()
 
 

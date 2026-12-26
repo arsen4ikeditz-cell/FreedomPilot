@@ -1,7 +1,7 @@
 param(
   [string]$Text = "Привет",
   [string]$Voice = "Pavel",
-  [string]$OutFile = "$env:TEMP\freedompillot_tts.wav"
+  [string]$OutFile = "$env:TEMP\freedompilot_tts.wav"
 )
 Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null
 $null = [Windows.Media.SpeechSynthesis.SpeechSynthesizer, Windows.Media.SpeechSynthesis, ContentType = WindowsRuntime]

@@ -30,7 +30,7 @@ class STT:
         if self._load_error:
             raise RuntimeError(self._load_error)
 
-        preferred = (os.environ.get("FREEDOMPILLOT_STT_BACKEND", "").strip().lower() or "")
+        preferred = (os.environ.get("FREEDOMPILOT_STT_BACKEND", "").strip().lower() or "")
 
         def _try_faster_whisper() -> bool:
             try:
@@ -435,7 +435,7 @@ def _trim_silence(audio: np.ndarray, sr: int, threshold: float = 0.008, pad_ms: 
 
 def _models_dir() -> Path:
     base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    d = base / "FreedomPillot" / "models"
+    d = base / "FreedomPilot" / "models"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -448,7 +448,7 @@ def _find_local_vosk_model(language: str) -> Path | None:
     else:
         model_name = "vosk-model-small-ru-0.22"
 
-    env_path = os.environ.get("FREEDOMPILLOT_VOSK_MODEL", "").strip()
+    env_path = os.environ.get("FREEDOMPILOT_VOSK_MODEL", "").strip()
     if env_path:
         p = Path(env_path).expanduser()
         if _is_valid_vosk_model(p):
@@ -778,7 +778,7 @@ def _trim_silence(audio: np.ndarray, sr: int, threshold: float = 0.008, pad_ms: 
 
 def _models_dir() -> Path:
     base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    d = base / "FreedomPillot" / "models"
+    d = base / "FreedomPilot" / "models"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -791,7 +791,7 @@ def _find_local_vosk_model(language: str) -> Path | None:
     else:
         model_name = "vosk-model-small-ru-0.22"
 
-    env_path = os.environ.get("FREEDOMPILLOT_VOSK_MODEL", "").strip()
+    env_path = os.environ.get("FREEDOMPILOT_VOSK_MODEL", "").strip()
     if env_path:
         p = Path(env_path).expanduser()
         if _is_valid_vosk_model(p):
