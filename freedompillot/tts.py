@@ -38,7 +38,7 @@ class TTS:
             return
         if self._thread and self._thread.is_alive():
             return
-        self._thread = threading.Thread(target=self._run, name="gigapilot-tts", daemon=True)
+        self._thread = threading.Thread(target=self._run, name="freedompillot-tts", daemon=True)
         self._thread.start()
         self._ready.wait(timeout=2)
 
@@ -162,7 +162,7 @@ class TTS:
     # ------------------------------------------------------------------ backends
     def _speak_onecore(self, text: str, gen: int = 0) -> None:
         script = Path(__file__).with_name("say_onecore.ps1")
-        out = Path(tempfile.gettempdir()) / f"gigapilot_tts_{os.getpid()}_{gen}.wav"
+        out = Path(tempfile.gettempdir()) / f"freedompillot_tts_{os.getpid()}_{gen}.wav"
         voice = CONFIG.tts_voice_hint or "Pavel"
         # generate wav
         cmd = [

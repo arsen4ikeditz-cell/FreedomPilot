@@ -145,7 +145,7 @@ def exclude_from_capture(widget) -> None:
     """Hide an overlay window from screen captures (WDA_EXCLUDEFROMCAPTURE)."""
     if os.name != "nt":
         return
-    if os.environ.get("GIGAPILOT_OVERLAY_CAPTURE", "0") == "1":
+    if os.environ.get("FREEDOMPILLOT_OVERLAY_CAPTURE", "0") == "1":
         return
     try:
         user32 = ctypes.windll.user32

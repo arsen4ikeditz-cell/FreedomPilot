@@ -9,16 +9,16 @@ from .agent_cursor import arrow_points
 from .screen import exclude_from_capture, make_click_through, make_tool_window
 
 MAGIC = "#ff00ff"
-# Стиль ГигаЧат (Сбер): тёмные карточки, ярко-зелёный акцент #3DDC84, светлый текст.
-PANEL_BG = "#161B19"
-PANEL_BORDER = "#3DDC84"
-TEXT = "#F2F5F3"
-MUTED = "#8F9A94"
-ACCENT = "#3DDC84"
-ACCENT_DARK = "#1F8A4C"
+# Стиль ГигаЧат (Сбер): тёмные карточки, ярко-зелёный акцент #3B82F6, светлый текст.
+PANEL_BG = "#111827"
+PANEL_BORDER = "#3B82F6"
+TEXT = "#F1F5F9"
+MUTED = "#8B9BB4"
+ACCENT = "#3B82F6"
+ACCENT_DARK = "#1D4ED8"
 ORANGE = "#F5A623"
 WARN = "#F5A623"
-PANEL_FIELD = "#1E2422"
+PANEL_FIELD = "#1E293B"
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +86,7 @@ class _RectButton:
 
 class AnnotationOverlay:
     """Click-through transparent window on top of everything that draws target rings,
-    drag arrows and labels, similar to the Gigapilot overlay."""
+    drag arrows and labels, similar to the FreedomPillot overlay."""
 
     def __init__(self, root: tk.Tk, screen_w: int, screen_h: int) -> None:
         self.root = root
@@ -272,7 +272,7 @@ class AnnotationOverlay:
         c.delete("anno_anim")
         t = step / float(total)
         r = (14.0 + t * 54.0) * s
-        color = blend_hex("#7BE8A6", "#1F8A4C", t ** 0.8)
+        color = blend_hex("#93C5FD", "#1D4ED8", t ** 0.8)
         width = max(1, int(round(4.0 * (1.0 - t) + 0.6)))
         c.create_oval(x - r, y - r, x + r, y + r, outline=color, width=width, tags=("anno", "anno_anim"))
         if step < total:
@@ -284,12 +284,12 @@ class AnnotationOverlay:
         c = self.canvas
         r = 13.0 * s
         c.create_oval(x - r, y - r, x + r, y + r, outline=ACCENT, width=max(1, int(round(2 * s))), tags=("anno",))
-        c.create_oval(x - 4 * s, y - 4 * s, x + 4 * s, y + 4 * s, outline="#7BE8A6", width=max(1, int(round(1.5 * s))), tags=("anno",))
+        c.create_oval(x - 4 * s, y - 4 * s, x + 4 * s, y + 4 * s, outline="#93C5FD", width=max(1, int(round(1.5 * s))), tags=("anno",))
         c.create_oval(x - 2 * s, y - 2 * s, x + 2 * s, y + 2 * s, fill=ACCENT_DARK, outline="", tags=("anno",))
 
     def _draw_drag(self, x1: int, y1: int, x2: int, y2: int, s: float, gen: int) -> None:
         c = self.canvas
-        c.create_line(x1, y1, x2, y2, fill="#063B22", width=max(4, int(round(8 * s))), capstyle=tk.ROUND, tags=("anno",))
+        c.create_line(x1, y1, x2, y2, fill="#1E3A8A", width=max(4, int(round(8 * s))), capstyle=tk.ROUND, tags=("anno",))
         c.create_line(x1, y1, x2, y2, fill=ACCENT, width=max(2, int(round(3 * s))), capstyle=tk.ROUND, tags=("anno",))
         # arrow head
         c.create_line(x1, y1, x2, y2, fill=ACCENT_DARK, width=max(2, int(round(3 * s))), arrow="last",
@@ -348,7 +348,7 @@ class AgentCursorOverlay:
     """Отдельный курсор агента поверх всех окон.
 
     Голубая стрелка с белой точкой на острие. Это НЕ системный курсор: мышь
-    пользователя не двигается. Положение берётся из gigapilot.agent_cursor (туда
+    пользователя не двигается. Положение берётся из freedompillot.agent_cursor (туда
     пишут инструменты мыши), этот оверлей рисует стрелку на экране, а
     live_screen/ capture_screen впечатывают её в кадры, которые видит модель.
     Окно прозрачно для кликов и исключено из захвата экрана.
@@ -490,7 +490,7 @@ class AgentCursorOverlay:
         s = self.scale
         c.delete("acursor")
         # тень-подложка (тёмно-зелёная)
-        c.create_polygon(arrow_points(x + 2.0 * s, y + 2.0 * s, s), fill="#063B22", outline="",
+        c.create_polygon(arrow_points(x + 2.0 * s, y + 2.0 * s, s), fill="#1E3A8A", outline="",
                          tags=("acursor",))
         # сама стрелка (фирменный зелёный Сбера) с белой окантовкой
         pts = arrow_points(x, y, s)

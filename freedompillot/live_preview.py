@@ -9,14 +9,14 @@ from PIL import Image, ImageTk
 
 from .screen import exclude_from_capture, make_tool_window
 
-# Оформление в стиле ГигаЧат (Сбер): тёмная карточка, ярко-зелёный акцент #3DDC84, светлый текст.
-BG = "#161B19"
-BORDER = "#2A322F"
-SCREEN_BG = "#050807"
-ACCENT = "#3DDC84"
-GREEN = "#3DDC84"
+# Оформление в стиле ГигаЧат (Сбер): тёмная карточка, ярко-зелёный акцент #3B82F6, светлый текст.
+BG = "#111827"
+BORDER = "#273244"
+SCREEN_BG = "#050810"
+ACCENT = "#3B82F6"
+GREEN = "#3B82F6"
 ORANGE = "#F5A623"
-MUTED = "#8F9A94"
+MUTED = "#8B9BB4"
 
 PW = 320
 BORDER_W = 1
@@ -32,7 +32,7 @@ PH = 2 * BORDER_W + TOP_PAD + HEADER_H + GAP + IMG_H + GAP + FOOTER_H + BOTTOM_P
 
 
 class LivePreview:
-    """Small always-on-top panel: live thumbnail of what Gigapilot sees + stream stats.
+    """Small always-on-top panel: live thumbnail of what FreedomPillot sees + stream stats.
 
     Excluded from screen capture so the agent never sees its own preview.
     Draggable; follows the main bar unless the user moved it manually.
@@ -164,7 +164,7 @@ class LivePreview:
             make_tool_window(self.top)
             self.top.lift()
         except Exception as e:
-            print(f"[Gigapilot] Не удалось показать окно живого экрана: {e}")
+            print(f"[FreedomPillot] Не удалось показать окно живого экрана: {e}")
             self.visible = False
 
     def hide(self) -> None:
@@ -213,7 +213,7 @@ class LivePreview:
                 self._photo = photo
                 self._last_seq = seq
             except Exception as e:
-                print(f"[Gigapilot] Окно живого экрана: {e}")
+                print(f"[FreedomPillot] Окно живого экрана: {e}")
 
         age = float(stats.get("age") or 0.0)
         fps = float(stats.get("fps_measured") or stats.get("fps") or 0.0)

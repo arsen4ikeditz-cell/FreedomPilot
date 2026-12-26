@@ -180,7 +180,7 @@ class Agent:
                     elif is_dangerous_command(cmd):
                         must_confirm = True
                 if must_confirm:
-                    print(f"\n[⚠] Gigapilot хочет выполнить команду:\n  {cmd}")
+                    print(f"\n[⚠] FreedomPillot хочет выполнить команду:\n  {cmd}")
                     if not _confirm("Разрешить? (да/нет): "):
                         tool_result = "Отклонено пользователем: команда не выполнена."
                         self.messages.append({"role": "assistant", "content": reply})
@@ -188,7 +188,7 @@ class Agent:
                         continue
             if name == "kill_process" and CONFIG.confirm_dangerous:
                 target = args.get("pid") or args.get("name") or "?"
-                print(f"\n[⚠] Gigapilot хочет завершить процесс: {target}")
+                print(f"\n[⚠] FreedomPillot хочет завершить процесс: {target}")
                 if not _confirm("Разрешить? (да/нет): "):
                     tool_result = "Отклонено пользователем: процесс не завершён."
                     self.messages.append({"role": "assistant", "content": reply})
@@ -196,7 +196,7 @@ class Agent:
                     continue
             if name in {"write_file", "type_text", "press_hotkey", "mouse_click"} and CONFIG.confirm_dangerous and CONFIG.safety_mode.lower() == "strict":
                 preview = json.dumps(args, ensure_ascii=False)[:300]
-                print(f"\n[⚠] Gigapilot хочет выполнить действие {name}: {preview}")
+                print(f"\n[⚠] FreedomPillot хочет выполнить действие {name}: {preview}")
                 if not _confirm("Разрешить? (да/нет): "):
                     tool_result = "Отклонено пользователем: действие не выполнено."
                     self.messages.append({"role": "assistant", "content": reply})
@@ -217,7 +217,7 @@ class Agent:
                 ),
             })
 
-        return "Достигнут лимит шагов агента. Попробуй уточнить запрос или увеличить GIGAPILOT_MAX_STEPS."
+        return "Достигнут лимит шагов агента. Попробуй уточнить запрос или увеличить FREEDOMPILLOT_MAX_STEPS."
 
     def _trim_history(self, max_messages: int = 30) -> None:
         # keep system + last N messages

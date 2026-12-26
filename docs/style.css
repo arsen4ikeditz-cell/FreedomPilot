@@ -1,15 +1,15 @@
 :root {
-  --bg: #070d0a;
-  --bg-soft: #0b1410;
-  --card: #101b16;
-  --card-2: #0e1814;
-  --line: #1e3329;
+  --bg: #070B14;
+  --bg-soft: #0B1220;
+  --card: #111827;
+  --card-2: #0F172A;
+  --line: #1E2D45;
   --line-soft: rgba(61, 220, 132, 0.14);
   --text: #f1f7f3;
-  --muted: #9db3a7;
-  --accent: #3ddc84;
-  --accent-2: #23a45e;
-  --accent-ink: #04210f;
+  --muted: #94A3B8;
+  --accent: #3B82F6;
+  --accent-2: #2563EB;
+  --accent-ink: #06152E;
   --radius: 22px;
   --radius-sm: 14px;
   --shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
@@ -44,7 +44,7 @@ code {
   border: 1px solid var(--line-soft);
   padding: 0.08em 0.36em;
   border-radius: 6px;
-  color: #c8f7dc;
+  color: #BFDBFE;
 }
 
 .container {
@@ -59,7 +59,7 @@ code {
   background:
     radial-gradient(720px 420px at 82% 4%, rgba(61, 220, 132, 0.16), transparent 68%),
     radial-gradient(620px 460px at 8% 26%, rgba(35, 164, 94, 0.12), transparent 70%),
-    linear-gradient(180deg, #070d0a 0%, #08110d 46%, #070d0a 100%);
+    linear-gradient(180deg, #070B14 0%, #0A1120 46%, #070B14 100%);
   pointer-events: none;
 }
 
@@ -130,7 +130,7 @@ code {
 .btn:hover { transform: translateY(-2px); }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), #27c66c);
+  background: linear-gradient(135deg, var(--accent), #2563EB);
   color: var(--accent-ink);
   box-shadow: 0 12px 32px rgba(61, 220, 132, 0.25);
 }
@@ -448,7 +448,7 @@ h2 {
 
 .code-card {
   border-radius: var(--radius);
-  background: #07110c;
+  background: #070B14;
   border: 1px solid var(--line);
   overflow: hidden;
   box-shadow: var(--shadow);
@@ -459,7 +459,7 @@ h2 {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #0c1a13;
+  background: #0F1A2E;
   border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
   font-size: 0.82rem;
@@ -485,7 +485,7 @@ h2 {
   padding: 22px 22px 12px;
   overflow-x: auto;
   font: 0.93rem/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: #d6f5e4;
+  color: #DBEAFE;
 }
 
 .c-prompt { color: var(--accent); user-select: none; }
@@ -507,7 +507,7 @@ h2 {
   border-radius: 28px;
   background:
     radial-gradient(420px 200px at 92% 40%, rgba(61, 220, 132, 0.2), transparent 70%),
-    linear-gradient(135deg, #0e1d15, #0b1610);
+    linear-gradient(135deg, #0F1B2F, #0A1424);
   border: 1px solid rgba(61, 220, 132, 0.26);
 }
 

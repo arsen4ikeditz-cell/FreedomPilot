@@ -684,7 +684,7 @@ def _openai_chat(
         "Accept": "application/json",
     }
     if normalize_cloud_provider(CONFIG.cloud_provider) == "openrouter":
-        headers["X-Title"] = "Gigapilot"
+        headers["X-Title"] = "FreedomPillot"
 
     req_timeout = timeout or _default_timeout(messages)
 

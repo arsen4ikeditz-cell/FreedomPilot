@@ -66,7 +66,7 @@ def _short(text: Any, limit: int = 140) -> str:
 # Быстрый путь для самых частых команд: «открой <известное приложение>»
 # ---------------------------------------------------------------------------
 _FAST_OPEN_RE = re.compile(
-    r"^(?:гигапилот[\s,]+)?(?:открой|открыть|запусти|запустить|включи|включить)\s+(.+)$",
+    r"^(?:фридомпиллот[\s,]+)?(?:открой|открыть|запусти|запустить|включи|включить)\s+(.+)$",
     re.IGNORECASE,
 )
 
@@ -199,7 +199,7 @@ def _memory_block(*, rules_limit: int = 16, facts_limit: int = 10) -> str:
     )
 
 SYSTEM_RULES = (
-    "Ты — Gigapilot, голосовой ИИ-ассистент. Ты управляешь компьютером пользователя (Windows): смотришь на экран, "
+    "Ты — FreedomPillot, голосовой ИИ-ассистент. Ты управляешь компьютером пользователя (Windows): смотришь на экран, "
     "кликаешь, печатаешь, открываешь программы и доводишь задачу до конца.\n"
     "Ты видишь экран В РЕАЛЬНОМ ВРЕМЕНИ: фоновая программа непрерывно снимает экран, и в каждом шаге "
     "к тебе прикрепляется самый свежий кадр. Если экран изменился, пока ты думал, кадр автоматически "
@@ -832,7 +832,7 @@ class SkydiveAgent:
             except Exception as e:  # noqa: BLE001
                 box["error"] = e
 
-        th = threading.Thread(target=_worker, name="gigapilot-llm-call", daemon=True)
+        th = threading.Thread(target=_worker, name="freedompillot-llm-call", daemon=True)
         th.start()
         while th.is_alive():
             if self.should_stop():
@@ -937,7 +937,7 @@ class SkydiveAgent:
             try:
                 b64, cw, ch, _scale = _grid_zoom_image(left, top, right, bottom, x, y)
             except Exception as e:
-                print(f"[Gigapilot] Прицел: не удалось сделать увеличенный фрагмент: {e}")
+                print(f"[FreedomPillot] Прицел: не удалось сделать увеличенный фрагмент: {e}")
                 return x, y, ""
             mx_n = int(round((x - left) / max(1, cw) * 1000))
             my_n = int(round((y - top) / max(1, ch) * 1000))
@@ -963,16 +963,16 @@ class SkydiveAgent:
                 raise
             except Exception as e:
                 if zoom_model != self.model:
-                    print(f"[Gigapilot] Прицел: быстрая модель {zoom_model} не ответила ({_short(e, 120)}) — пробую основную.")
+                    print(f"[FreedomPillot] Прицел: быстрая модель {zoom_model} не ответила ({_short(e, 120)}) — пробую основную.")
                     try:
                         reply = self._chat_cancellable(messages, self.model)
                     except TaskCancelled:
                         raise
                     except Exception as e2:
-                        print(f"[Gigapilot] Прицел: уточнение не удалось ({_short(e2, 160)}) — оставляю исходную точку.")
+                        print(f"[FreedomPillot] Прицел: уточнение не удалось ({_short(e2, 160)}) — оставляю исходную точку.")
                         return x, y, ""
                 else:
-                    print(f"[Gigapilot] Прицел: уточнение не удалось ({_short(e, 160)}) — оставляю исходную точку.")
+                    print(f"[FreedomPillot] Прицел: уточнение не удалось ({_short(e, 160)}) — оставляю исходную точку.")
                     return x, y, ""
             if self.should_stop():
                 raise TaskCancelled()
@@ -1007,7 +1007,7 @@ class SkydiveAgent:
                 meta["source"] = "live"
                 return shot, meta
             except Exception as e:
-                print(f"[Gigapilot] Живой поток недоступен ({e}) — делаю разовый снимок экрана.")
+                print(f"[FreedomPillot] Живой поток недоступен ({e}) — делаю разовый снимок экрана.")
         shot = capture_screen()
         now = time.time()
         return shot, {
@@ -1080,7 +1080,7 @@ class SkydiveAgent:
             for t in sorted(new):
                 low = t.lower()
                 if low in {"program manager", "интерфейс ввода windows", "default ime",
-                           "windows input experience", "gigapilot"}:
+                           "windows input experience", "freedompillot"}:
                     continue
                 return t
             time.sleep(0.05)
@@ -1169,7 +1169,7 @@ class SkydiveAgent:
             # без обращения к модели (ответ за ~1 секунду вместо 5–15 с).
             fast_target = _fast_open_app_target(goal)
             if fast_target:
-                print(f"[Gigapilot] Быстрая команда: открываю «{fast_target}» (без вызова модели).")
+                print(f"[FreedomPillot] Быстрая команда: открываю «{fast_target}» (без вызова модели).")
                 pending_action = {
                     "observation": f"Открываю «{fast_target}»",
                     "action": "open_app",
@@ -1210,7 +1210,7 @@ class SkydiveAgent:
                             # Простой вопрос/беседа — отвечаем как чат-бот, без действий на ПК.
                             return self._finish(reply_text or thinking or "Готово.", 0, max_steps)
                         plan_text = self._plan_text(thinking, reply_text, steps)
-                        print(f"[Gigapilot] План (как в чате): {_short(plan_text, 300)}")
+                        print(f"[FreedomPillot] План (как в чате): {_short(plan_text, 300)}")
                         fa = plan.get("first_action") or plan.get("firstAction")
                         if isinstance(fa, dict) and (fa.get("action") or fa.get("tool") or fa.get("name")):
                             pending_action = dict(fa)
@@ -1219,9 +1219,9 @@ class SkydiveAgent:
                 except TaskCancelled:
                     raise
                 except LLMError as e:
-                    print(f"[Gigapilot] Этап размышления не удался ({e}) — сразу перехожу к выполнению.")
+                    print(f"[FreedomPillot] Этап размышления не удался ({e}) — сразу перехожу к выполнению.")
                 except Exception as e:
-                    print(f"[Gigapilot] Этап размышления пропущен: {e}")
+                    print(f"[FreedomPillot] Этап размышления пропущен: {e}")
 
             for step in range(1, max_steps + 1):
                 if self.should_stop():
@@ -1229,7 +1229,7 @@ class SkydiveAgent:
                 # Экран давно не реагирует на действия — останавливаемся сами, а не крутим до лимита шагов.
                 if nochange_streak >= STALL_LIMIT:
                     print(
-                        f"[Gigapilot] Остановка: {nochange_streak} действий подряд не изменили экран "
+                        f"[FreedomPillot] Остановка: {nochange_streak} действий подряд не изменили экран "
                         f"(шаг {step - 1})."
                     )
                     return self._finish(
@@ -1278,7 +1278,7 @@ class SkydiveAgent:
                             extra = (" · экран изменился после действия" if changed_after
                                      else " · без изменений после действия")
                         print(
-                            f"[Gigapilot] Кадр #{meta.get('seq')} · свежесть {float(meta.get('age') or 0) * 1000:.0f} мс · "
+                            f"[FreedomPillot] Кадр #{meta.get('seq')} · свежесть {float(meta.get('age') or 0) * 1000:.0f} мс · "
                             f"{float(meta.get('fps_measured') or 0):.1f} к/с{extra}"
                         )
 
@@ -1345,7 +1345,7 @@ class SkydiveAgent:
                         if diff >= float(CONFIG.live_stale_diff or 6.0):
                             reobserves += 1
                             print(
-                                f"[Gigapilot] Экран изменился, пока модель думала (Δ={diff:.1f}) — "
+                                f"[FreedomPillot] Экран изменился, пока модель думала (Δ={diff:.1f}) — "
                                 f"беру свежий кадр ({reobserves}/{max_reobserve})."
                             )
                             self.emit("state", {
@@ -1366,7 +1366,7 @@ class SkydiveAgent:
                         nochange_streak += 1
                         failed_sigs[last_pending_sig] = step - 1
                         print(
-                            f"[Gigapilot] Экран не изменился после действия (шаг {step - 1}); "
+                            f"[FreedomPillot] Экран не изменился после действия (шаг {step - 1}); "
                             f"подряд без изменений: {nochange_streak}/{STALL_LIMIT}."
                         )
                     last_pending_sig = ""
@@ -1399,7 +1399,7 @@ class SkydiveAgent:
                     )
                     if (rx, ry) != (old_x, old_y):
                         print(
-                            f"[Gigapilot] Прицел: ({old_x}, {old_y}) → ({rx}, {ry})"
+                            f"[FreedomPillot] Прицел: ({old_x}, {old_y}) → ({rx}, {ry})"
                             + (f" · {what}" if what else "")
                         )
                         args["x"], args["y"] = rx, ry
@@ -1418,7 +1418,7 @@ class SkydiveAgent:
                         else:
                             why = f"уже выполнялось {sig_counts.get(sig, 0)} раза"
                         print(
-                            f"[Gigapilot] Повтор пропущен (шаг {step}): {_short(action_desc, 90)} — {why}."
+                            f"[FreedomPillot] Повтор пропущен (шаг {step}): {_short(action_desc, 90)} — {why}."
                         )
                         history.append({
                             "step": step,
@@ -1436,7 +1436,7 @@ class SkydiveAgent:
                         last_pending_sig = ""
                         if repeat_blocks >= REPEAT_LIMIT:
                             print(
-                                f"[Gigapilot] Остановка: действие повторяется без результата (шаг {step})."
+                                f"[FreedomPillot] Остановка: действие повторяется без результата (шаг {step})."
                             )
                             return self._finish(
                                 f"Остановился: действие «{_short(action_desc, 80)}» не даёт результата, "

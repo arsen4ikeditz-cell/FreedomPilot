@@ -5,8 +5,8 @@ __pycache__/
 *.pyo
 
 # Личные данные и секреты (API-ключи, память ассистента)
-gigapilot_settings.json
-gigapilot_memory.json
+freedompillot_settings.json
+freedompillot_memory.json
 .gigacode/
 
 # Локальные тестовые файлы и логи

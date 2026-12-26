@@ -9,9 +9,9 @@ numpy>=1.24.0
 
 # Text-to-speech
 pyttsx3>=2.90
-# edge-tts>=7.0.0  # опционально: облачный голос Edge (GIGAPILOT_TTS_BACKEND=edge)
+# edge-tts>=7.0.0  # опционально: облачный голос Edge (FREEDOMPILLOT_TTS_BACKEND=edge)
 
-# Computer control tools + Gigapilot overlay
+# Computer control tools + FreedomPillot overlay
 pyautogui>=0.9.54
 pillow>=10.0.0
 pyperclip>=1.8.2
