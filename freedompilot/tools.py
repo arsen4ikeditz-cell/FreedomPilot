@@ -150,34 +150,76 @@ def _unicode_event(unit: int, up: bool = False) -> Any:
     return _kb_input(vk=0, scan=unit, flags=flags)
 
 
-def _send_inputs(items: list[Any]) -> bool:
+def _send_inputs_count(items: list[Any]) -> int:
+    """SendInput с точным числом реально принятых событий (0 при ошибке)."""
     if os.name != "nt" or not items:
-        return False
+        return 0
     try:
         arr = (_INPUT * len(items))(*items)
         sent = int(ctypes.windll.user32.SendInput(len(items), arr, ctypes.sizeof(_INPUT)))
-        return sent == len(items)
+        return max(0, min(sent, len(items)))
     except Exception:
-        return False
+        return 0
+
+
+def _send_inputs(items: list[Any]) -> bool:
+    return _send_inputs_count(items) == len(items)
+
+
+def _force_keyup(event: Any, retries: int = 6) -> bool:
+    """Гарантированно отпустить клавишу, даже если SendInput вернул частичный результат."""
+    for _ in range(max(1, retries)):
+        if _send_inputs_count([event]) == 1:
+            return True
+        time.sleep(0.012)
+    return False
 
 
 def _press_vk(vk: int) -> bool:
-    ok = _send_inputs([_vk_event(vk), _vk_event(vk, up=True)])
-    time.sleep(0.015)
-    return ok
+    down = _vk_event(vk)
+    up = _vk_event(vk, up=True)
+    for _ in range(4):
+        sent = _send_inputs_count([down, up])
+        if sent == 2:
+            time.sleep(0.015)
+            return True
+        if sent == 1:
+            # Key-down дошёл, key-up потерялся — иначе клавиша «залипнет» и пойдёт автоповтор.
+            _force_keyup(up)
+            time.sleep(0.015)
+            return True
+        time.sleep(0.012)
+    return False
 
 
 def _press_combo(vks: list[int], hold: float = 0.05) -> bool:
-    """Нажать сочетание клавиш по виртуальным кодам (например, Ctrl+V = [0x11, 0x56])."""
+    """Нажать сочетание клавиш по виртуальным кодам (например, Ctrl+V = [0x11, 0x56]).
+
+    Каждую клавишу отправляем отдельно и обязательно отпускаем все уже нажатые,
+    даже если очередной SendInput был принят частично.
+    """
     if not vks:
         return False
-    downs = [_vk_event(v) for v in vks]
-    ups = [_vk_event(v, up=True) for v in reversed(vks)]
-    ok1 = _send_inputs(downs)
+    pressed: list[int] = []
+    all_down = True
+    for vk in vks:
+        ok = False
+        for _ in range(4):
+            if _send_inputs_count([_vk_event(vk)]) == 1:
+                pressed.append(vk)
+                ok = True
+                break
+            time.sleep(0.012)
+        if not ok:
+            all_down = False
+            break
     time.sleep(max(0.01, hold))
-    ok2 = _send_inputs(ups)
+    all_up = True
+    for vk in reversed(pressed):
+        if not _force_keyup(_vk_event(vk, up=True)):
+            all_up = False
     time.sleep(0.02)
-    return ok1 and ok2
+    return all_down and all_up and len(pressed) == len(vks)
 
 
 def _vk_for_key(key: str) -> int | None:
@@ -203,46 +245,60 @@ def _vk_for_key(key: str) -> int | None:
     return None
 
 
-def _send_unicode_text(text: str, delay: float = 0.004) -> bool:
+def _send_unicode_unit(unit: int) -> bool:
+    """Отправить один UTF-16 code unit парой key-down/key-up и проверить доставку.
+
+    SendInput может принять только часть массива при переполненной очереди ввода.
+    Поэтому пару отправляем атомарно; при sent == 1 обязательно дожимаем key-up,
+    иначе клавиша «залипает» и Windows начинает повторять последний символ.
+    """
+    down = _unicode_event(unit, up=False)
+    up = _unicode_event(unit, up=True)
+    for _ in range(4):
+        sent = _send_inputs_count([down, up])
+        if sent == 2:
+            return True
+        if sent == 1:
+            return _force_keyup(up)
+        time.sleep(0.012)
+    return False
+
+
+def _send_unicode_text(text: str, delay: float = 0.002) -> bool:
     """Ввести любой текст (кириллица, латиница, символы, переносы строк) через KEYEVENTF_UNICODE.
 
     Работает в любой раскладке: символы передаются как UTF-16, а не как коды клавиш.
-    Возвращает True, если SendInput принял события.
+    Для длинных и многострочных текстов tool_type_text сначала использует вставку из буфера
+    (Ctrl+V), а этот путь остаётся для коротких строк и как резервный. Здесь каждое событие
+    проверяется: это исключает потерю key-up и «залипание» с автоповтором последнего символа.
+    Возвращает True, только если все символы приняты SendInput.
     """
     if os.name != "nt" or not text:
         return False
     s = text.replace("\r\n", "\n").replace("\r", "\n")
     sent_any = False
-    buf: list[Any] = []
-
-    def flush() -> None:
-        nonlocal buf, sent_any
-        if buf:
-            if _send_inputs(buf):
-                sent_any = True
-            buf = []
-
     try:
         for ch in s:
             if ch == "\n":
-                flush()
-                _press_vk(0x0D)  # Enter
+                if not _press_vk(0x0D):  # Enter
+                    return False
+                sent_any = True
                 time.sleep(0.015)
                 continue
             if ch == "\t":
-                flush()
-                _press_vk(0x09)  # Tab
+                if not _press_vk(0x09):  # Tab
+                    return False
+                sent_any = True
                 time.sleep(0.015)
                 continue
             raw = ch.encode("utf-16-le")
             for i in range(0, len(raw), 2):
                 unit = raw[i] | (raw[i + 1] << 8)
-                buf.append(_unicode_event(unit))
-                buf.append(_unicode_event(unit, up=True))
-            if len(buf) >= 32:
-                flush()
-                time.sleep(delay)
-        flush()
+                if not _send_unicode_unit(unit):
+                    return False
+                sent_any = True
+                if delay > 0:
+                    time.sleep(delay)
     except Exception:
         return False
     return sent_any
@@ -1163,20 +1219,29 @@ def tool_type_text(text: str, press_enter: bool = False) -> str:
     try:
         text = "" if text is None else str(text)
         if text:
-            # Основной путь: SendInput с Unicode — работает в любой раскладке (в т.ч. русской)
-            # и с кириллицей/латиницей/символами. Запасной путь: вставка из буфера по Ctrl+V
-            # (тоже по VK-кодам, а не через pyautogui.hotkey).
+            # Длинный/многострочный текст вставляем атомарно через Ctrl+V: при посимвольном
+            # SendInput очередь ввода Блокнота не успевает обрабатываться, события теряются,
+            # а неотпущенный key-up вызывает повторы «оооо…» / «ееее…».
+            # Для коротких строк используем безопасный посимвольный Unicode-SendInput.
             ok = False
-            if os.name == "nt":
+            prefer_paste = os.name == "nt" and (len(text) >= 80 or "\n" in text or "\r" in text)
+            if prefer_paste:
+                try:
+                    ok = _paste_unicode(text)
+                except Exception:
+                    ok = False
+            if not ok and os.name == "nt":
                 ok = _send_unicode_text(text)
             if not ok:
                 try:
-                    _paste_unicode(text)
+                    ok = _paste_unicode(text)
                 except Exception:
-                    import pyautogui  # type: ignore
+                    ok = False
+            if not ok:
+                import pyautogui  # type: ignore
 
-                    pyautogui.FAILSAFE = True
-                    pyautogui.write(text, interval=0.012)
+                pyautogui.FAILSAFE = True
+                pyautogui.write(text, interval=0.012)
         msg = f"OK: набрал текст ({len(text)} символов)" if text else "OK: текст пустой"
         if press_enter:
             time.sleep(0.15)
@@ -1190,8 +1255,12 @@ def tool_type_text(text: str, press_enter: bool = False) -> str:
         return f"Ошибка ввода текста: {e}"
 
 
-def _paste_unicode(text: str) -> None:
-    """Вставить текст из буфера обмена: Ctrl+V отправляется по VK-кодам (работает при русской раскладке)."""
+def _paste_unicode(text: str) -> bool:
+    """Вставить текст из буфера обмена через Ctrl+V (VK-коды, работает в любой раскладке).
+
+    Возвращает True, если Ctrl+V был отправлен. Буфер пользователя восстанавливается после паузы,
+    достаточной для того, чтобы приложение успело прочитать данные для длинного текста.
+    """
     import pyperclip  # type: ignore
 
     old = None
@@ -1200,20 +1269,25 @@ def _paste_unicode(text: str) -> None:
     except Exception:
         old = None
     pyperclip.copy(text)
-    time.sleep(0.08)
+    time.sleep(0.12)
+    ok = False
     try:
-        if not (os.name == "nt" and _press_combo([0x11, 0x56], hold=0.08)):  # Ctrl+V
+        if os.name == "nt":
+            ok = _press_combo([0x11, 0x56], hold=0.08)  # Ctrl+V
+        if not ok:
             import pyautogui  # type: ignore
 
             pyautogui.hotkey("ctrl", "v")
+            ok = True
     finally:
-        time.sleep(0.35)
+        time.sleep(0.6 if len(text) > 200 else 0.35)
         # restore clipboard best-effort
         if old is not None and old != text:
             try:
                 pyperclip.copy(old)
             except Exception:
                 pass
+    return ok
 
 
 def tool_press_key(key: Any) -> str:
