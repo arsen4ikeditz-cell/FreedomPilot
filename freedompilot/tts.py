@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import queue
+import re
 import subprocess
 import tempfile
 import threading
@@ -12,8 +13,50 @@ from typing import Optional
 from .config import CONFIG
 
 
+_SILERO_MODEL = None
+_SILERO_LOCK = threading.Lock()
+_SILERO_ERROR = ""
+_SILERO_SAMPLE_RATE = 48000
+
+
+def _load_silero_model():
+    """Ленивая загрузка Silero v5_ru через torch.hub (модель кэшируется на диск).
+
+    Голос по умолчанию — aidar: им же озвучен промо-ролик FreedomPilot.
+    """
+    global _SILERO_MODEL, _SILERO_ERROR
+    if _SILERO_MODEL is not None:
+        return _SILERO_MODEL
+    with _SILERO_LOCK:
+        if _SILERO_MODEL is not None:
+            return _SILERO_MODEL
+        if _SILERO_ERROR:
+            raise RuntimeError(_SILERO_ERROR)
+        try:
+            torch_home = os.environ.get("FREEDOMPILOT_SILERO_TORCH_HOME", "").strip()
+            if torch_home:
+                os.environ["TORCH_HOME"] = torch_home
+            import torch
+
+            torch.set_num_threads(max(1, min(4, os.cpu_count() or 2)))
+            model, _ = torch.hub.load(
+                repo_or_dir="snakers4/silero-models",
+                model="silero_tts",
+                language="ru",
+                speaker="v5_ru",
+                trust_repo=True,
+                skip_validation=True,
+            )
+            model.to(torch.device("cpu"))
+            _SILERO_MODEL = model
+            return model
+        except Exception as e:
+            _SILERO_ERROR = str(e)
+            raise RuntimeError(f"Silero TTS недоступен: {e}") from e
+
+
 class TTS:
-    """TTS backend: Windows SAPI/OneCore (local), Edge or ElevenLabs (cloud).
+    """TTS backend: Silero (локальный нейроголос aidar), OneCore/SAPI, Edge, ElevenLabs.
 
     ``interrupt()`` stops the current utterance immediately and drops anything queued;
     a following ``speak()`` starts fresh.
@@ -128,8 +171,20 @@ class TTS:
     def _speak(self, text: str, gen: int = 0) -> None:
         if not self._active(gen):
             return
-        backend = (CONFIG.tts_backend or "windows").lower().strip()
+        backend = (CONFIG.tts_backend or "silero").lower().strip()
         print(f"[TTS] Озвучка ({backend}): {text[:100]}", flush=True)
+        if backend in {"silero", "aidar", "baya", "kseniya", "xenia", "eugene"}:
+            if backend != "silero":
+                CONFIG.silero_speaker = backend
+            try:
+                self._speak_silero(text, gen)
+                return
+            except Exception as e:
+                if self._active(gen):
+                    print(f"[TTS] Silero ошибка, fallback на OneCore: {e}", flush=True)
+                if not self._active(gen):
+                    return
+                backend = "onecore"
         if backend == "elevenlabs":
             try:
                 self._speak_elevenlabs(text, gen)
@@ -160,6 +215,53 @@ class TTS:
         self._speak_windows(text, gen)
 
     # ------------------------------------------------------------------ backends
+    def _speak_silero(self, text: str, gen: int = 0) -> None:
+        import numpy as np
+        import sounddevice as sd
+
+        model = _load_silero_model()
+        if not self._active(gen):
+            return
+        speaker = (CONFIG.silero_speaker or "aidar").strip() or "aidar"
+        # Бренд по-русски, чтобы Silero не читал латиницу с акцентом.
+        prepared = re.sub(r"\bFreedom\s*Pilot\b", "ФридомПилот", text, flags=re.IGNORECASE)
+        audio = model.apply_tts(
+            text=prepared,
+            speaker=speaker,
+            sample_rate=_SILERO_SAMPLE_RATE,
+            put_accent=True,
+            put_yo=False,
+        )
+        if not self._active(gen):
+            return
+        arr = audio.detach().cpu().numpy().astype("float32").reshape(-1)
+        if arr.size == 0:
+            return
+        with self._play_lock:
+            sd.play(arr, _SILERO_SAMPLE_RATE)
+            try:
+                while self._active(gen):
+                    try:
+                        stream = sd.get_stream()
+                    except Exception:
+                        break
+                    if not stream or not stream.active:
+                        break
+                    time.sleep(0.05)
+                if not self._active(gen):
+                    try:
+                        sd.stop()
+                    except Exception:
+                        pass
+                else:
+                    sd.wait()
+            finally:
+                if not self._active(gen):
+                    try:
+                        sd.stop()
+                    except Exception:
+                        pass
+
     def _speak_onecore(self, text: str, gen: int = 0) -> None:
         script = Path(__file__).with_name("say_onecore.ps1")
         out = Path(tempfile.gettempdir()) / f"freedompilot_tts_{os.getpid()}_{gen}.wav"

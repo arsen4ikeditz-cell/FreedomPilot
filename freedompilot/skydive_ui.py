@@ -1247,7 +1247,7 @@ class SkydiveUI:
                 "Живой экран (превью): Ctrl+Alt+L или /live.\n"
                 "Настройки: кнопка с шестерёнкой на панели или /settings (там же переключатель «Только голосовой ввод»).\n"
                 "Обучение: /teach <правило> или «запомни: …»; /memory — что я знаю; /forget <№|текст> — забыть.\n"
-                "Команды: /brain (облачный мозг), /vision [модель], /live [on|off], /settings, /clear, /stop, /exit",
+                "Команды: /brain (облачный мозг), /vision [модель], /tts [голос], /live [on|off], /settings, /clear, /stop, /exit",
                 kind="info",
             )
             return True
@@ -1310,6 +1310,55 @@ class SkydiveUI:
             return True
         if low in {"/exit", "/quit", "/выход"}:
             self.root.after(0, self.close)
+            return True
+        if low == "/tts" or low.startswith("/tts "):
+            rest = text.strip()[4:].strip()
+            backend = (CONFIG.tts_backend or "silero").lower().strip()
+            speaker = (CONFIG.silero_speaker or "aidar").strip() or "aidar"
+            if not rest:
+                voice = f"voice={speaker}" if backend == "silero" else f"voice={CONFIG.tts_voice_hint or 'по умолчанию'}"
+                self._show_bubble("ГОЛОС", f"Озвучка: {backend} ({voice}).\n"
+                                 "Сменить: /tts silero [aidar|baya|kseniya|xenia|eugene] | "
+                                 "/tts onecore [Pavel|Irina] | /tts windows | /tts elevenlabs", kind="info")
+                return True
+            sub, _, arg = rest.partition(" ")
+            sub_l = sub.lower().strip()
+            arg = arg.strip()
+            if sub_l in {"silero", "aidar", "baya", "kseniya", "xenia", "eugene"}:
+                if sub_l != "silero":
+                    speaker = sub_l
+                elif arg:
+                    speaker = arg.lower()
+                if speaker not in {"aidar", "baya", "kseniya", "xenia", "eugene"}:
+                    self._show_bubble("ГОЛОС", "Использование: /tts silero [aidar|baya|kseniya|xenia|eugene]", kind="info")
+                    return True
+                CONFIG.tts_backend = "silero"
+                CONFIG.silero_speaker = speaker
+                save_settings({"tts_backend": "silero", "silero_speaker": speaker})
+                self._show_bubble("ГОЛОС", f"Голос Silero: {speaker} (тот же, что в промо-ролике).", kind="info")
+                return True
+            if sub_l == "onecore":
+                CONFIG.tts_backend = "onecore"
+                if arg:
+                    CONFIG.tts_voice_hint = arg
+                    save_settings({"tts_backend": "onecore", "tts_voice_hint": arg})
+                else:
+                    save_settings({"tts_backend": "onecore"})
+                self._show_bubble("ГОЛОС", "Голос: OneCore" + (f" ({arg})" if arg else "") + ".", kind="info")
+                return True
+            if sub_l in {"windows", "local", "sapi"}:
+                CONFIG.tts_backend = "windows"
+                save_settings({"tts_backend": "windows"})
+                self._show_bubble("ГОЛОС", "Голос: Windows SAPI.", kind="info")
+                return True
+            if sub_l in {"elevenlabs", "11labs", "eleven"}:
+                CONFIG.tts_backend = "elevenlabs"
+                save_settings({"tts_backend": "elevenlabs"})
+                self._show_bubble("ГОЛОС", "Голос: ElevenLabs (нужен API key в конфиге).", kind="info")
+                return True
+            self._show_bubble("ГОЛОС",
+                              "Использование: /tts silero [aidar|baya|kseniya|xenia|eugene] | "
+                              "/tts onecore [Pavel|Irina] | /tts windows | /tts elevenlabs", kind="info")
             return True
         if low == "/brain" or low.startswith("/brain "):
             self._handle_brain_slash(text)

@@ -360,10 +360,21 @@ def handle_command(user: str, agent: Agent) -> tuple[bool, str | None]:
     if low == "/tts":
         key = CONFIG.elevenlabs_api_key
         key_show = ("установлен" if key else "не задан")
-        return True, f"[tts] backend={CONFIG.tts_backend}, elevenlabs_key={key_show}, voice_id={CONFIG.elevenlabs_voice_id}"
+        return True, (
+            f"[tts] backend={CONFIG.tts_backend}, silero_speaker={CONFIG.silero_speaker}, "
+            f"elevenlabs_key={key_show}, voice_id={CONFIG.elevenlabs_voice_id}"
+        )
     if low.startswith("/tts "):
         arg = user.strip().split(None, 2)
         sub = arg[1].lower() if len(arg) > 1 else ""
+        if sub in {"silero", "aidar", "baya", "kseniya", "xenia", "eugene"}:
+            CONFIG.tts_backend = "silero"
+            if sub != "silero":
+                CONFIG.silero_speaker = sub
+            elif len(arg) >= 3:
+                CONFIG.silero_speaker = arg[2].strip() or "aidar"
+            save_settings({"tts_backend": "silero", "silero_speaker": CONFIG.silero_speaker})
+            return True, f"[ok] TTS: silero (voice={CONFIG.silero_speaker})"
         if sub in {"windows", "local", "sapi"}:
             CONFIG.tts_backend = "windows"
             save_settings({"tts_backend": "windows"})
@@ -389,7 +400,11 @@ def handle_command(user: str, agent: Agent) -> tuple[bool, str | None]:
             CONFIG.elevenlabs_voice_id = arg[2].strip()
             save_settings({"elevenlabs_voice_id": CONFIG.elevenlabs_voice_id})
             return True, f"[ok] ElevenLabs voice_id сохранён: {CONFIG.elevenlabs_voice_id}"
-        return True, "[tts] Использование: /tts windows|elevenlabs | /tts key <KEY> | /tts voice <VOICE_ID>"
+        return True, (
+            "[tts] Использование: /tts silero [aidar|baya|kseniya|xenia|eugene] | "
+            "/tts onecore [Pavel|Irina] | /tts windows | /tts elevenlabs | "
+            "/tts key <KEY> | /tts voice <VOICE_ID>"
+        )
     return False, None
 
 

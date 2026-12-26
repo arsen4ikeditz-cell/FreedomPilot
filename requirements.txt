@@ -9,6 +9,10 @@ numpy>=1.24.0
 
 # Text-to-speech
 pyttsx3>=2.90
+# Голос FreedomPilot по умолчанию — Silero v5_ru (aidar). Нужен torch:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Без torch автоматически используется OneCore/SAPI.
+# torch>=2.0.0
 # edge-tts>=7.0.0  # опционально: облачный голос Edge (FREEDOMPILOT_TTS_BACKEND=edge)
 
 # Computer control tools + FreedomPilot overlay

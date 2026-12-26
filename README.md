@@ -9,7 +9,7 @@
 - **видит экран в реальном времени** — фоновая программа непрерывно снимает экран (по умолчанию 5 кадров/с), агент на каждом шаге получает самый свежий кадр и замечает изменения экрана;
 - **управляет мышью и клавиатурой** — клики, перетаскивание, прокрутка, ввод текста, горячие клавиши, запуск программ и сайтов, команды PowerShell, файлы;
 - **оверлей поверх экрана** — компактная панель с орбом, полем ввода и голосом; подсказки и подтверждения в пузыре; кольца/стрелки прямо поверх нажимаемых элементов;
-- **понимает голос** (распознавание речи локально) и **отвечает голосом** (локальный TTS, OneCore/SAPI);
+- **понимает голос** (распознавание речи локально) и **отвечает голосом** — локальный нейроголос Silero v5_ru (aidar, как в промо-ролике), с запасными OneCore/SAPI, Edge и ElevenLabs;
 - **живой предпросмотр экрана** — отдельное окошко «ЭКРАН · РЕАЛЬНОЕ ВРЕМЯ», где видно, что FreedomPilot видит прямо сейчас (кадр/с, свежесть кадра, изменения).
 
 ## Быстрый старт
@@ -132,6 +132,7 @@ ollama pull qwen3-vl:8b
 - `/vision` — какая vision-модель активна; `/vision <модель>` — переключить (например `/vision gpt-4.1-mini`, `/vision google/gemini-2.5-flash` или `/vision qwen3-vl:8b`)
 - `/vision provider openai|ollama|auto`, `/vision key <KEY>`, `/vision url <URL>`, `/vision openai-model <имя>` — тонкая настройка зрения
 - `/live` / `/live on` / `/live off` — окно живого экрана
+- `/tts` — какой голос активен; `/tts silero [aidar|baya|kseniya|xenia|eugene]` — локальный голос Silero (по умолчанию `aidar`); также `/tts onecore [Pavel|Irina]`, `/tts windows`, `/tts elevenlabs`
 - `/teach <правило>` (или просто «запомни: …») — научить FreedomPilot правилу «если …, то …»
 - `/memory` — показать выученные правила и факты (с номерами и счётчиком использования); `/memory clear` — очистить всё
 - `/forget <№|текст>` — удалить правило по номеру/тексту или факт
@@ -188,7 +189,10 @@ python main.py --legacy --voice-loop  # постоянное прослушив�
 - `FREEDOMPILOT_MAX_VISION_STEPS` — максимум шагов агента (по умолчанию `30`)
 - `FREEDOMPILOT_ACTION_SETTLE` — пауза после действия, сек (по умолчанию `0.5`)
 - `FREEDOMPILOT_VISION_THINK` — `1`, чтобы включить «размышления» thinking-моделей Ollama (по умолчанию выкл.)
-- `FREEDOMPILOT_TTS=enabled/0`, `FREEDOMPILOT_TTS_BACKEND`, `FREEDOMPILOT_TTS_VOICE`, `FREEDOMPILOT_LANG`, `WHISPER_MODEL`
+- `FREEDOMPILOT_TTS=enabled/0`, `FREEDOMPILOT_TTS_BACKEND` (`silero` по умолчанию; также `onecore`, `windows`, `edge`, `elevenlabs`), `FREEDOMPILOT_TTS_VOICE`, `FREEDOMPILOT_LANG`, `WHISPER_MODEL`
+- `FREEDOMPILOT_SILERO_SPEAKER` — голос Silero v5_ru (по умолчанию `aidar`; ещё `baya`, `kseniya`, `xenia`, `eugene`)
+- `FREEDOMPILOT_SILERO_TORCH_HOME` — каталог кэша torch для модели Silero (по умолчанию `~/.cache/torch/hub`); модель `v5_ru.pt` (~145 МБ) скачивается один раз, дальше синтез идёт офлайн
+- Для Silero нужен `torch`: CPU-сборка ставится командой `pip install torch --index-url https://download.pytorch.org/whl/cpu`. Если `torch` или модель недоступны, FreedomPilot автоматически озвучивает ответ через OneCore/SAPI.
 
 Настройки, изменённые через `/brain`, `/vision`, `/tts`, `/safety` и т.п., сохраняются в `freedompilot_settings.json`.
 
@@ -207,7 +211,7 @@ freedompilot/
   llm.py                # облачный OpenAI-совместимый чат/vision + локальная Ollama
   tools.py              # инструменты управления ПК и проверка опасных команд
   stt.py                # распознавание речи
-  tts.py                # озвучка (OneCore/SAPI/Edge/ElevenLabs)
+  tts.py                # озвучка (Silero v5_ru aidar, OneCore/SAPI, Edge, ElevenLabs)
   agent.py, memory.py   # legacy-агент и память
 ```
 

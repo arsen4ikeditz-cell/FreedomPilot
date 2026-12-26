@@ -213,9 +213,11 @@ class Config:
 
     # Text-to-speech
     tts_enabled: bool = field(default_factory=lambda: _env("FREEDOMPILOT_TTS", "1") != "0")
-    tts_backend: str = field(default_factory=lambda: _env("FREEDOMPILOT_TTS_BACKEND", "windows"))  # windows|elevenlabs
+    tts_backend: str = field(default_factory=lambda: _env("FREEDOMPILOT_TTS_BACKEND", "silero"))  # silero|windows|onecore|edge|elevenlabs
     tts_rate: int = 185  # words per minute (pyttsx3/sapi)
     tts_voice_hint: str = field(default_factory=lambda: _env("FREEDOMPILOT_TTS_VOICE", ""))  # substring to pick voice
+    # Голос Silero TTS (v5_ru): aidar — тот же голос, что в промо-ролике FreedomPilot.
+    silero_speaker: str = field(default_factory=lambda: _env("FREEDOMPILOT_SILERO_SPEAKER", "aidar"))
     elevenlabs_api_key: str = field(default_factory=lambda: _env("ELEVENLABS_API_KEY", ""))
     elevenlabs_voice_id: str = field(default_factory=lambda: _env("ELEVENLABS_VOICE_ID", "EXAVITQu4vr4xnSDxMaL"))  # default voice
     elevenlabs_model: str = field(default_factory=lambda: _env("ELEVENLABS_MODEL", "eleven_multilingual_v2"))
@@ -332,6 +334,8 @@ def apply_saved_settings() -> None:
         CONFIG.elevenlabs_voice_id = str(data["elevenlabs_voice_id"])
     if "tts_voice_hint" in data and not os.environ.get("FREEDOMPILOT_TTS_VOICE"):
         CONFIG.tts_voice_hint = str(data["tts_voice_hint"])
+    if "silero_speaker" in data and not os.environ.get("FREEDOMPILOT_SILERO_SPEAKER"):
+        CONFIG.silero_speaker = str(data["silero_speaker"] or "aidar").strip() or "aidar"
 
     # ---- cloud brain settings ----
     if "llm_provider" in data and not os.environ.get("FREEDOMPILOT_LLM_PROVIDER"):
