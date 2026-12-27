@@ -1537,9 +1537,10 @@ class SkydiveUI:
                 "openai", "openrouter", "gemini", "google", "groq", "gigachat", "giga", "sber", "сбер",
                 "aistudio", "ai-studio", "omni", "gigachat-omni", "giga-omni",
                 "custom", "openai-compatible", "compatible",
+                "ovhcloud", "ovh", "ovh-ai", "ovhcloud-ai", "ovh ai",
             }
             if name not in known:
-                self._show_bubble("МОЗГ", "Провайдеры: openai, openrouter, gemini, groq, gigachat, aistudio, custom.\n" + self._brain_usage(), kind="info")
+                self._show_bubble("МОЗГ", "Провайдеры: openai, openrouter, gemini, groq, gigachat, aistudio, custom, ovhcloud.\n" + self._brain_usage(), kind="info")
                 return
             apply_cloud_config(provider=normalized, reset_vision=True, save=True)
             self.override_model = None

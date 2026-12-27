@@ -35,7 +35,7 @@ from freedompilot.llm import (
 from freedompilot.tts import TTS
 
 
-_WIZARD_PROVIDERS = ("openai", "openrouter", "gemini", "groq", "gigachat", "custom", "aistudio")
+_WIZARD_PROVIDERS = ("openai", "openrouter", "gemini", "groq", "gigachat", "custom", "aistudio", "ovhcloud")
 
 
 def _can_prompt() -> bool:
@@ -91,7 +91,7 @@ def run_brain_wizard(force: bool = False) -> bool:
 
     try:
         choice = _ask("Выберите провайдера [1]: ", "1")
-        mapping = {"1": "openai", "2": "openrouter", "3": "gemini", "4": "groq", "5": "gigachat", "6": "custom", "7": "aistudio", "0": None}
+        mapping = {"1": "openai", "2": "openrouter", "3": "gemini", "4": "groq", "5": "gigachat", "6": "custom", "7": "aistudio", "8": "ovhcloud", "0": None}
         if choice not in mapping:
             print("[Мозг] Неверный выбор — настройка не изменена.")
             return False
@@ -102,6 +102,7 @@ def run_brain_wizard(force: bool = False) -> bool:
         preset = CLOUD_PRESETS[provider]
         base_url = preset["base_url"]
         model = preset["model"]
+        keyless = str(preset.get("keyless", "")).strip() == "1"
         if provider == "custom":
             base_url = _ask(f"Base URL [{preset['base_url']}]: ", preset["base_url"])
             if not base_url.startswith(("http://", "https://")):
@@ -109,18 +110,18 @@ def run_brain_wizard(force: bool = False) -> bool:
                 return False
             model = _ask(f"Модель (должна поддерживать изображения) [{preset['model']}]: ", preset["model"])
         print()
-        key = _ask_secret("API-ключ (Enter — пропустить): ")
+        key = "" if keyless else _ask_secret("API-ключ (Enter — пропустить): ")
     except (EOFError, KeyboardInterrupt):
         print("\n[Мозг] Настройка отменена.")
         return False
 
-    if not key:
+    if not key and not keyless:
         print("[Мозг] Ключ не введён — настройка не сохранена.")
         return False
 
     apply_cloud_config(
         provider=provider,
-        api_key=key,
+        api_key=key or None,
         base_url=base_url,
         model=model,
         reset_vision=True,

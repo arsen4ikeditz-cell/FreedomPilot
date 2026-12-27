@@ -66,6 +66,15 @@ CLOUD_PRESETS: dict[str, dict[str, str]] = {
         "key_url": "",
         "note": "любой /v1/chat/completions (Together, Fireworks, DeepSeek, локальный прокси и т.п.)",
     },
+    "ovhcloud": {
+        "title": "OVHcloud AI Endpoints (бесплатно, без ключа)",
+        "base_url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+        "model": "qwen3-vl-30b-a3b",
+        "env_key": "OVHCLOUD_API_KEY",
+        "key_url": "",
+        "note": "анонимный бесплатный доступ без ключа: до 2 запросов/мин на IP и модель; vision-модели qwen3-vl-30b-a3b, gemma-4-26b-a4b, Qwen2.5-VL-72B-Instruct",
+        "keyless": "1",
+    },
 }
 
 # GigaChat OAuth2 (client_credentials): Authorization Key -> Access token (~30 минут).
@@ -76,7 +85,7 @@ _LOCAL_PROVIDER_ALIASES = {"ollama", "local", "0"}
 _CLOUD_VISION_ALIASES = {
     "openai", "cloud", "openai-compatible", "openai_compatible",
     "openrouter", "gemini", "groq", "anthropic", "gigachat", "giga", "sber",
-    "aistudio", "ai-studio", "omni",
+    "aistudio", "ai-studio", "omni", "ovhcloud", "ovh", "ovh-ai",
 }
 
 
@@ -113,6 +122,11 @@ def normalize_cloud_provider(value: str | None) -> str:
         "openai-compatible": "custom",
         "openai_compatible": "custom",
         "compatible": "custom",
+        "ovhcloud": "ovhcloud",
+        "ovh": "ovhcloud",
+        "ovh-ai": "ovhcloud",
+        "ovhcloud-ai": "ovhcloud",
+        "ovh ai": "ovhcloud",
     }
     return aliases.get(v, "openai")
 
@@ -153,6 +167,12 @@ def _saved_cloud_key(data: dict, provider: str) -> str:
 
 def cloud_preset(provider: str | None = None) -> dict[str, str]:
     return CLOUD_PRESETS[normalize_cloud_provider(provider if provider is not None else CONFIG.cloud_provider)]
+
+
+def cloud_is_keyless(provider: str | None = None) -> bool:
+    """True for providers that accept requests without an API key."""
+    name = normalize_cloud_provider(provider if provider is not None else CONFIG.cloud_provider)
+    return str(CLOUD_PRESETS.get(name, {}).get("keyless", "")).strip() == "1"
 
 
 def _settings_path() -> Path:

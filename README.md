@@ -47,7 +47,8 @@ cd C:\Users\User\Desktop\FreedomPilot
 3. показывает состояние мозга (без секретов);
 4. запускает `main.py` (FreedomPilot-оверлей по умолчанию).
 
-**При первом запуске** без API-ключа FreedomPilot сам откроет мастер настройки облачного мозга: предложит выбрать провайдера (OpenAI, OpenRouter, Google Gemini, Groq, GigaChat или свой сервер), покажет, где взять ключ, и попросит вставить API-ключ. Ввод ключа скрыт (как пароль) и нигде не отображается. Ключ сохраняется в `freedompilot_settings.json` рядом с проектом.
+**При первом запуске** без API-ключа FreedomPilot сам откроет мастер настройки облачного мозга:   предложит выбрать
+провайдера (OpenAI, OpenRouter, Google Gemini, Groq, GigaChat, GigaChat AI Studio, OVHcloud — бесплатно без ключа — или свой сервер), покажет, где взять ключ, и попросит вставить API-ключ. Ввод ключа скрыт (как пароль) и нигде не отображается. Ключ сохраняется в `freedompilot_settings.json` рядом с проектом.
 
 ### GigaChat (Сбер)
 
@@ -77,6 +78,20 @@ FreedomPilot умеет работать на GigaChat API без OpenAI-клю�
 - API: `https://api.aistudio.giga.chat/v1` (OpenAI-совместимый `/chat/completions`, `/models`, `/files`), авторизация `Authorization: Bearer <ключ>`.
 - Модели: `GigaChat-3.5-Omni-435B-A28B` (мультимодальная: текст + изображения/аудио), `GigaChat-4-708B-A41B`, `GigaChat-4-37B-A4B`. Изображения передаются как `image_url` с data URL — этот путь уже работает в стандартном OpenAI-совместимом клиенте FreedomPilot.
 - Переменные окружения: `AISTUDIO_API_KEY`.
+
+### OVHcloud AI Endpoints (бесплатно, без ключа)
+
+Самый простой способ попробовать FreedomPilot без регистрации и без API-ключа:
+
+```powershell
+.\run.bat --cloud-provider ovhcloud        # разово
+# или в оверлее: /brain provider ovhcloud
+```
+
+- OpenAI-совместимый API: `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` (без заголовка Authorization).
+- Модель по умолчанию — `qwen3-vl-30b-a3b` (vision). В списке моделей также есть `Qwen2.5-VL-72B-Instruct` и `gemma-4-26b-a4b` — можно выбрать через `/models` и `/brain model <имя>`.
+- Ограничение бесплатного анонимного доступа — примерно **2 запроса в минуту** на IP и модель, поэтому для больших задач лучше ключ или локальная Ollama.
+- Свой ключ (если появится) можно задать переменной `OVHCLOUD_API_KEY` или `/brain key <КЛЮЧ>`.
 
 Настроить мозг можно в любой момент:
 
@@ -143,7 +158,7 @@ ollama pull qwen3-vl:8b
 
 - `/help` — справка
 - `/brain` — состояние мозга (провайдер, модель, API, задан ли ключ — сам ключ никогда не показывается)
-- `/brain provider openai|openrouter|gemini|groq|gigachat|custom|local` — переключить облачного провайдера или уйти на локальную Ollama
+- `/brain provider openai|openrouter|gemini|groq|gigachat|aistudio|ovhcloud|custom|local` — переключить облачного провайдера или уйти на локальную Ollama
 - `/brain key <КЛЮЧ>` — сохранить API-ключ (сохраняется в `freedompilot_settings.json`, в чате не отображается)
 - `/brain model <имя>` — сменить модель мозга
 - `/brain url <URL>` — свой OpenAI-совместимый Base URL
@@ -183,10 +198,10 @@ python main.py --legacy --voice-loop  # постоянное прослушив�
 ### Мозг (облако по умолчанию)
 
 - `FREEDOMPILOT_LLM_PROVIDER` — `openai` (облако, по умолчанию) или `ollama` (локально)
-- `FREEDOMPILOT_CLOUD_PROVIDER` — `openai`, `openrouter`, `gemini`, `groq`, `gigachat`, `custom`
-- `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `GEMINI_API_KEY` / `GROQ_API_KEY` / `GIGACHAT_API_KEY` / `FREEDOMPILOT_API_KEY` — ключ облачного провайдера (переменные окружения имеют приоритет над `freedompilot_settings.json`); для GigaChat это «Ключ авторизации» (base64 Client ID:Client Secret)
-- `OPENAI_BASE_URL` — базовый URL OpenAI-совместимого API (по умолчанию зависит от провайдера: `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, `https://api.groq.com/openai/v1`, `https://api.giga.chat/v1`)
-- `FREEDOMPILOT_OPENAI_MODEL` — облачная модель (по умолчанию зависит от провайдера: `gpt-4.1-mini`, `google/gemini-2.5-flash`, `gemini-2.5-flash`, `meta-llama/llama-4-scout-17b-16e-instruct`, `GigaChat-3-Pro`)
+- `FREEDOMPILOT_CLOUD_PROVIDER` — `openai`, `openrouter`, `gemini`, `groq`, `gigachat`, `aistudio`, `ovhcloud`, `custom`
+- `OPENAI_API_KEY` / `OPENROUTER_API_KEY` / `GEMINI_API_KEY` / `GROQ_API_KEY` / `GIGACHAT_API_KEY` / `AISTUDIO_API_KEY` / `OVHCLOUD_API_KEY` / `FREEDOMPILOT_API_KEY` — ключ облачного провайдера (переменные окружения имеют приоритет над `freedompilot_settings.json`); для GigaChat это «Ключ авторизации» (base64 Client ID:Client Secret); для OVHcloud ключ не обязателен
+- `OPENAI_BASE_URL` — базовый URL OpenAI-совместимого API (по умолчанию зависит от провайдера: `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, `https://api.groq.com/openai/v1`, `https://api.giga.chat/v1`, `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1`)
+- `FREEDOMPILOT_OPENAI_MODEL` — облачная модель (по умолчанию зависит от провайдера: `gpt-4.1-mini`, `google/gemini-2.5-flash`, `gemini-2.5-flash`, `meta-llama/llama-4-scout-17b-16e-instruct`, `GigaChat-3-Pro`, `qwen3-vl-30b-a3b`)
 - `GIGACHAT_SCOPE` (по умолчанию `GIGACHAT_API_PERS`), `GIGACHAT_OAUTH_URL`, `GIGACHAT_VERIFY_SSL` (`1` — строгая проверка TLS) — тонкая настройка GigaChat
 - `FREEDOMPILOT_LLM_TIMEOUT` — таймаут текстового запроса к облаку, сек (по умолчанию `120`)
 

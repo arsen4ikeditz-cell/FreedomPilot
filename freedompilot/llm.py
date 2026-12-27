@@ -26,6 +26,7 @@ from .config import (
     GIGACHAT_OAUTH_URL,
     GIGACHAT_SCOPE,
     cloud_env_key,
+    cloud_is_keyless,
     cloud_preset,
     normalize_cloud_provider,
     normalize_llm_provider,
@@ -193,7 +194,7 @@ def brain_provider_title() -> str:
 
 
 def has_cloud_key() -> bool:
-    return bool((CONFIG.openai_api_key or "").strip())
+    return bool((CONFIG.openai_api_key or "").strip()) or cloud_is_keyless()
 
 
 def cloud_setup_hint() -> str:
@@ -209,7 +210,7 @@ def cloud_setup_hint() -> str:
 def brain_status_line() -> str:
     """Human-readable brain status without secrets."""
     if active_brain_provider() == "openai":
-        key_state = "задан" if has_cloud_key() else "НЕ ЗАДАН"
+        key_state = "не требуется" if cloud_is_keyless() else ("задан" if has_cloud_key() else "НЕ ЗАДАН")
         return f"облако · {cloud_preset()['title']} · {active_brain_model()} · ключ {key_state}"
     return f"локально · Ollama · {active_brain_model()}"
 
@@ -220,17 +221,18 @@ def check_brain() -> tuple[bool, str]:
         return check_ollama()
     if not has_cloud_key():
         return False, cloud_setup_hint()
+    key_state = "не требуется" if cloud_is_keyless() else "задан"
     return (
         True,
         f"Облачный мозг: {cloud_preset()['title']} · модель {active_brain_model()} · "
-        f"API {CONFIG.openai_base_url} · ключ задан.",
+        f"API {CONFIG.openai_base_url} · ключ {key_state}.",
     )
 
 
 def list_cloud_models(timeout: int = 15) -> tuple[list[str], str]:
     """Fetch available model ids from an OpenAI-compatible /models endpoint."""
     api_key = (CONFIG.openai_api_key or "").strip()
-    if not api_key:
+    if not api_key and not cloud_is_keyless():
         return [], cloud_setup_hint()
     url = (CONFIG.openai_base_url or "").rstrip("/") + "/models"
     is_gigachat = normalize_cloud_provider(CONFIG.cloud_provider) == "gigachat"
@@ -242,10 +244,9 @@ def list_cloud_models(timeout: int = 15) -> tuple[list[str], str]:
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         verify = _gigachat_verify()
     else:
-        headers = {
-            "Authorization": f"Bearer {api_key}",
-            "Accept": "application/json",
-        }
+        headers = {"Accept": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
         verify = True
     try:
         resp = requests.get(url, headers=headers, timeout=timeout, verify=verify)
@@ -657,7 +658,7 @@ def _openai_chat(
     if normalize_cloud_provider(CONFIG.cloud_provider) == "gigachat":
         return _gigachat_chat(messages, model=model, temperature=temperature, timeout=timeout)
     api_key = (CONFIG.openai_api_key or "").strip()
-    if not api_key:
+    if not api_key and not cloud_is_keyless():
         raise LLMError(cloud_setup_hint())
     base = (CONFIG.openai_base_url or cloud_preset()["base_url"]).rstrip("/")
     url = base + "/chat/completions"
@@ -679,10 +680,11 @@ def _openai_chat(
         "temperature": CONFIG.temperature if temperature is None else temperature,
     }
     headers = {
-        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     if normalize_cloud_provider(CONFIG.cloud_provider) == "openrouter":
         headers["X-Title"] = "FreedomPilot"
 
