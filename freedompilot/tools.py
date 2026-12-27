@@ -264,13 +264,17 @@ def _send_unicode_unit(unit: int) -> bool:
     return False
 
 
-def _send_unicode_text(text: str, delay: float = 0.002) -> bool:
+def _send_unicode_text(text: str, delay: float = 0.02) -> bool:
     """Ввести любой текст (кириллица, латиница, символы, переносы строк) через KEYEVENTF_UNICODE.
 
     Работает в любой раскладке: символы передаются как UTF-16, а не как коды клавиш.
     Для длинных и многострочных текстов tool_type_text сначала использует вставку из буфера
     (Ctrl+V), а этот путь остаётся для коротких строк и как резервный. Здесь каждое событие
     проверяется: это исключает потерю key-up и «залипание» с автоповтором последнего символа.
+    Пауза между символами 20 мс: замер на этом ПК показал, что Блокнот Windows 11
+    (RichEditD2DPT) при паузе 2 мс теряет и дублирует символы («оооооо…», «……»),
+    а при 20 мс строка «Привет! Это FreedomPilot — голосовой ИИ-ассистент для Windows.»
+    вводится без искажений.
     Возвращает True, только если все символы приняты SendInput.
     """
     if os.name != "nt" or not text:
@@ -1219,12 +1223,12 @@ def tool_type_text(text: str, press_enter: bool = False) -> str:
     try:
         text = "" if text is None else str(text)
         if text:
-            # Длинный/многострочный текст вставляем атомарно через Ctrl+V: при посимвольном
-            # SendInput очередь ввода Блокнота не успевает обрабатываться, события теряются,
-            # а неотпущенный key-up вызывает повторы «оооо…» / «ееее…».
-            # Для коротких строк используем безопасный посимвольный Unicode-SendInput.
+            # Текст от 16 знаков и многострочный вставляем атомарно через Ctrl+V: замер на этом ПК
+            # показал, что посимвольный SendInput в Блокнот Windows 11 (RichEditD2DPT) даже с паузой
+            # 2 мс искажает строки («ооооо…», «……»), а вставка даёт точный текст за ~0,5 с.
+            # Для совсем коротких строк — посимвольный Unicode-SendInput с паузой 20 мс.
             ok = False
-            prefer_paste = os.name == "nt" and (len(text) >= 80 or "\n" in text or "\r" in text)
+            prefer_paste = os.name == "nt" and (len(text) >= 16 or "\n" in text or "\r" in text)
             if prefer_paste:
                 try:
                     ok = _paste_unicode(text)
