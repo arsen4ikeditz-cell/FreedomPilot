@@ -1,7 +1,13 @@
 # FreedomPilot — голосовой ИИ-агент с облачным мозгом
 
+[![Лицензия: MIT](https://img.shields.io/badge/лицензия-MIT-3DDC84)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)](#быстрый-старт)
+[![GitHub звёзды](https://img.shields.io/github/stars/arsen4ikeditz-cell/FreedomPilot?style=flat&logo=github)](https://github.com/arsen4ikeditz-cell/FreedomPilot/stargazers)
+
 🌐 **Сайт проекта:** https://arsen4ikeditz-cell.github.io/FreedomPilot/  
-💬 **Сообщество ВКонтакте:** https://vk.ru/club244568860
+💬 **Сообщество ВКонтакте:** https://vk.ru/club244568860  
+📺 **Канал на Рутубе:** https://rutube.ru/channel/38934680/
 
 Голосовой ассистент, который **думает в облаке** (OpenAI-совместимый API) и **управляет вашим компьютером**:
 
@@ -11,6 +17,15 @@
 - **оверлей поверх экрана** — компактная панель с орбом, полем ввода и голосом; подсказки и подтверждения в пузыре; кольца/стрелки прямо поверх нажимаемых элементов;
 - **понимает голос** (распознавание речи локально) и **отвечает голосом** — локальный нейроголос Silero v5_ru (aidar, как в промо-ролике), с запасными OneCore/SAPI, Edge и ElevenLabs;
 - **живой предпросмотр экрана** — отдельное окошко «ЭКРАН · РЕАЛЬНОЕ ВРЕМЯ», где видно, что FreedomPilot видит прямо сейчас (кадр/с, свежесть кадра, изменения).
+
+## Скриншоты
+
+![FreedomPilot управляет компьютером своим зелёным курсором](docs/assets/promo-cursor.jpg)
+
+<p align="center">
+  <img src="docs/assets/promo-voice.jpg" alt="Голосовое управление FreedomPilot" width="47%">
+  <img src="docs/assets/promo-brain.jpg" alt="Облачный и локальный мозг FreedomPilot" width="47%">
+</p>
 
 ## Быстрый старт
 
@@ -224,3 +239,9 @@ freedompilot/
 - Не запускайте от имени администратора без необходимости и проверяйте команды, которые агент собирается выполнить.
 - Для скриншотов экрана используется `PIL.ImageGrab`; оверлей и превью исключаются из захвата через `SetWindowDisplayAffinity(..., WDA_EXCLUDEFROMCAPTURE)`.
 - При использовании облачного мозга скриншоты экрана отправляются выбранному провайдеру API — учитывайте это для конфиденциальных данных на экране. Полностью локальный режим: `/brain local` или `run.bat --brain-provider ollama`.
+
+## Лицензия
+
+Проект распространяется по лицензии [MIT](LICENSE) © 2026 ArsenDevelop.
+
+Код можно свободно использовать, копировать, изменять, распространять и продавать, в том числе в коммерческих проектах, при условии сохранения уведомления об авторских правах и текста лицензии. Программное обеспечение предоставляется «как есть», без гарантий.
