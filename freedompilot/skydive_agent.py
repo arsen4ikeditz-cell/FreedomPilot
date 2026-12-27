@@ -1106,7 +1106,7 @@ class SkydiveAgent:
             remaining = deadline - time.time()
             if remaining <= 0:
                 return True
-            time.sleep(min(0.05, remaining))
+            time.sleep(min(0.02, remaining))
 
     def _wait_new_window(self, pre: set[str], timeout: float = 1.6) -> str:
         """Подождать появление нового окна после open_app/open_url (локальная проверка результата)."""
@@ -1123,7 +1123,7 @@ class SkydiveAgent:
                            "windows input experience", "freedompilot"}:
                     continue
                 return t
-            time.sleep(0.05)
+            time.sleep(0.02)
         return ""
 
     def _emit_annotation(self, tool: str, disp: dict[str, Any]) -> None:
@@ -1596,6 +1596,8 @@ class SkydiveAgent:
                 if self.live is not None:
                     try:
                         after_exec_seq = self.live.seq()
+                        # Снять свежий кадр сразу после действия, а не ждать тика потока (5 кадр/с).
+                        self.live.wake()
                     except Exception:
                         after_exec_seq = None
 

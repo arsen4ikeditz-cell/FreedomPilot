@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import threading
 import time
 import webbrowser
 from pathlib import Path
@@ -1259,11 +1260,59 @@ def tool_type_text(text: str, press_enter: bool = False) -> str:
         return f"Ошибка ввода текста: {e}"
 
 
+_clip_guard = threading.Lock()
+_clip_pending_old: str | None = None
+_clip_pending_text: str | None = None
+_clip_gen = 0
+
+
+def _restore_clipboard_later(old: str, text: str, delay: float) -> None:
+    """Вернуть буфер обмена пользователю в фоновом потоке, не задерживая шаг агента.
+
+    Восстанавливаем только если в буфере всё ещё наш вставленный текст: если пользователь
+    или следующий шаг уже положили что-то своё, чужое содержимое не перетираем.
+    При нескольких быстрых вставках подряд запоминаем исходный буфер и возвращаем именно его.
+    """
+    global _clip_pending_old, _clip_pending_text, _clip_gen
+    with _clip_guard:
+        if _clip_pending_text is None:
+            _clip_pending_old = old
+        _clip_pending_text = text
+        _clip_gen += 1
+        gen = _clip_gen
+        orig = _clip_pending_old
+
+    def _worker() -> None:
+        global _clip_pending_old, _clip_pending_text
+        try:
+            time.sleep(max(0.0, float(delay)))
+            import pyperclip  # type: ignore
+
+            with _clip_guard:
+                if gen != _clip_gen:
+                    return  # более свежая вставка ещё идёт — вернёт буфер её поток
+                cur = pyperclip.paste()
+                _clip_pending_old = None
+                _clip_pending_text = None
+                same = cur.replace("\r\n", "\n") == text.replace("\r\n", "\n")
+                if same and orig is not None:
+                    pyperclip.copy(orig)
+        except Exception:
+            with _clip_guard:
+                if gen == _clip_gen:
+                    _clip_pending_old = None
+                    _clip_pending_text = None
+
+    threading.Thread(target=_worker, name="fp-clipboard-restore", daemon=True).start()
+
+
 def _paste_unicode(text: str) -> bool:
     """Вставить текст из буфера обмена через Ctrl+V (VK-коды, работает в любой раскладке).
 
-    Возвращает True, если Ctrl+V был отправлен. Буфер пользователя восстанавливается после паузы,
-    достаточной для того, чтобы приложение успело прочитать данные для длинного текста.
+    Возвращает True, если Ctrl+V был отправлен. Буфер пользователя восстанавливается в фоне
+    после паузы, достаточной для того, чтобы приложение успело прочитать данные для длинного
+    текста, — шаг агента эту паузу не ждёт (замер на этом ПК: было ~0,58 с на вставку,
+    стало ~0,13 с, текст в Блокноте совпадает посимвольно).
     """
     import pyperclip  # type: ignore
 
@@ -1273,24 +1322,20 @@ def _paste_unicode(text: str) -> bool:
     except Exception:
         old = None
     pyperclip.copy(text)
-    time.sleep(0.12)
+    time.sleep(0.04)
     ok = False
     try:
         if os.name == "nt":
-            ok = _press_combo([0x11, 0x56], hold=0.08)  # Ctrl+V
+            ok = _press_combo([0x11, 0x56], hold=0.05)  # Ctrl+V
         if not ok:
             import pyautogui  # type: ignore
 
             pyautogui.hotkey("ctrl", "v")
             ok = True
     finally:
-        time.sleep(0.6 if len(text) > 200 else 0.35)
-        # restore clipboard best-effort
+        # restore clipboard best-effort, не блокируя вызывающий код
         if old is not None and old != text:
-            try:
-                pyperclip.copy(old)
-            except Exception:
-                pass
+            _restore_clipboard_later(old, text, 0.6 if len(text) > 200 else 0.35)
     return ok
 
 

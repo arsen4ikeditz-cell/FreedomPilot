@@ -41,6 +41,7 @@ class LiveScreen:
             self.change_threshold = 3.0
 
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._lock = threading.Lock()
         self._cond = threading.Condition(self._lock)
@@ -66,11 +67,17 @@ class LiveScreen:
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop.clear()
+        self._wake.clear()
         self._thread = threading.Thread(target=self._run, name="freedompilot-live-screen", daemon=True)
         self._thread.start()
 
+    def wake(self) -> None:
+        """Попросить поток кадров снять свежий кадр прямо сейчас, не ожидая очередного тика."""
+        self._wake.set()
+
     def stop(self) -> None:
         self._stop.set()
+        self._wake.set()
         with self._cond:
             self._cond.notify_all()
         t = self._thread
@@ -148,7 +155,12 @@ class LiveScreen:
                     self._last_error = str(e)
                     self._cond.notify_all()
             elapsed = time.time() - t0
-            self._stop.wait(max(0.01, interval - elapsed))
+            if self._stop.is_set():
+                break
+            # Спим до следующего тика, но просыпаемся сразу по wake() — свежий кадр после действия
+            # агента приходит без ожидания до 200 мс (тик живого потока 5 кадр/с).
+            if self._wake.wait(max(0.01, interval - elapsed)):
+                self._wake.clear()
 
     # ------------------------------------------------------------------ queries
     def _stats_unlocked(self) -> dict[str, Any]:
