@@ -47,6 +47,35 @@ class LLMError(RuntimeError):
     pass
 
 
+# 429 (лимит запросов) и временные 5xx — частый случай у бесплатных тарифов (например,
+# OVHcloud AI Endpoints: ~2 запроса/мин). Повторяем запрос: с паузой Retry-After от
+# провайдера (не дольше _RETRY_MAX_WAIT), иначе 2 с и 4 с.
+_RETRY_STATUSES = (429, 500, 502, 503, 504)
+_RETRY_DEFAULT_WAITS = (2.0, 4.0)
+_RETRY_MAX_WAIT = 20.0
+
+
+def _is_transient_status(status: int) -> bool:
+    return status in _RETRY_STATUSES
+
+
+def _retry_delay(resp: Any, attempt: int) -> float:
+    """Пауза перед повтором: Retry-After от провайдера (если есть), иначе 2 с / 4 с."""
+    wait = 0.0
+    try:
+        raw = (resp.headers.get("Retry-After") or "").strip()
+    except Exception:
+        raw = ""
+    if raw:
+        try:
+            wait = float(raw)
+        except ValueError:
+            wait = 0.0
+    if wait <= 0:
+        wait = _RETRY_DEFAULT_WAITS[min(attempt, len(_RETRY_DEFAULT_WAITS) - 1)]
+    return max(0.2, min(wait, _RETRY_MAX_WAIT))
+
+
 # ---------------------------------------------------------------------------
 # Ollama helpers (local fallback)
 # ---------------------------------------------------------------------------
@@ -600,16 +629,25 @@ def _gigachat_chat(
         return requests.post(url, headers=headers, json=payload, timeout=req_timeout,
                              verify=_gigachat_verify())
 
+    def _post_retrying(token: str):
+        resp_ = _post(token)
+        for attempt in range(len(_RETRY_DEFAULT_WAITS)):
+            if resp_.ok or not _is_transient_status(resp_.status_code):
+                break
+            time.sleep(_retry_delay(resp_, attempt))
+            resp_ = _post(token)
+        return resp_
+
     token = gigachat_access_token()
     try:
-        resp = _post(token)
+        resp = _post_retrying(token)
         if resp.status_code == 401:
             token = gigachat_access_token(force=True)
-            resp = _post(token)
+            resp = _post_retrying(token)
         if (not resp.ok and resp.status_code in (400, 422)
                 and "temperature" in (resp.text or "").lower()):
             payload.pop("temperature", None)
-            resp = _post(token)
+            resp = _post_retrying(token)
     except requests.RequestException as e:
         raise LLMError(f"Не удалось подключиться к GigaChat API {_gigachat_base()}: {e}") from e
 
@@ -693,8 +731,17 @@ def _openai_chat(
     def _post():
         return _HTTP_SESSION.post(url, headers=headers, json=payload, timeout=req_timeout)
 
+    def _post_retrying():
+        resp_ = _post()
+        for attempt in range(len(_RETRY_DEFAULT_WAITS)):
+            if resp_.ok or not _is_transient_status(resp_.status_code):
+                break
+            time.sleep(_retry_delay(resp_, attempt))
+            resp_ = _post()
+        return resp_
+
     try:
-        resp = _post()
+        resp = _post_retrying()
     except requests.ConnectionError as e:
         raise LLMError(
             f"Не удалось подключиться к облачному API {base}: проверьте интернет, прокси или OPENAI_BASE_URL."
@@ -709,7 +756,7 @@ def _openai_chat(
             and "temperature" in (resp.text or "").lower()):
         payload.pop("temperature", None)
         try:
-            resp = _post()
+            resp = _post_retrying()
         except requests.Timeout as e:
             raise LLMError(f"Облачная модель {model} слишком долго отвечает. Попробуйте ещё раз.") from e
         except Exception as e:
